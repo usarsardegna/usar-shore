@@ -1,5 +1,5 @@
 /* USAR-SHORE · funzionamento senza rete. Ideata e realizzata da Alessio Corvino */
-const CACHE = 'usar-shore-v1.4.3';
+const CACHE = 'usar-shore-v1.7.0';
 const FILES = [
  "./",
  "index.html",
@@ -56,8 +56,24 @@ const FILES = [
  "schede/USAR-SHORE_Schede_rapide_Paratech_v2.pdf",
  "schede/USAR-SHORE_Schede_sollevamento.pdf",
  "schede/USAR-SHORE_Scheda_trincea.pdf",
+ "schede/USAR-SHORE_Scheda_cribbing.pdf",
+ "schede/USAR-SHORE_Scheda_legno_STOP.pdf",
  "img/pt_trincea.jpg",
- "img/as_trincea.jpg"
+ "img/as_trincea.jpg",
+ "img/cribbing.png",
+ "img/legno.png",
+ "img/cn_bipode_disegno.jpg",
+ "img/cn_bipode_foto.jpg",
+ "img/cn_bipode_foto2.jpg",
+ "img/cn_bipode_schema.jpg",
+ "img/cn_ritegno_comp.jpg",
+ "img/cn_ritegno_finito.jpg",
+ "img/cn_ritegno_foto.jpg",
+ "img/cn_stampella_foto.jpg",
+ "img/cn_stampella_foto2.jpg",
+ "img/cn_trincea_comp.jpg",
+ "img/cn_trincea_foto.jpg",
+ "img/cn_trincea_foto2.jpg"
 ];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(new Request(f, {cache: 'reload'})).catch(() => null))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x))))); self.clients.claim(); });

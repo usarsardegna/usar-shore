@@ -6,6 +6,7 @@ const DIRITTI = [
   'USAR-SHORE è un\'iniziativa del Team USAR M Sardegna, non è un prodotto ufficiale del CNVVF né è approvata dai costruttori.',
   'Paratech® e Airshore® sono marchi dei rispettivi proprietari. Foto, disegni e tabelle sono dei costruttori (manuali Paratech e Vetter): sono riprodotti, citando la fonte, a solo scopo addestrativo e di supporto interno.',
   'Le regole di puntellamento sono tradotte e sintetizzate dalla USACE US&R Shoring Operations Guide (ed. 5.0, 2021), documento del governo degli Stati Uniti.',
+  'Termini, configurazioni Airshore (colonna, ritegno, stampella, bipode, tripode, trincea), pressioni (2,4 bar; trincea 8,4 bar) e alcune foto sono tratti dal Manuale formazione USAR Medium del CNVVF (Direzione Centrale per la Formazione), per uso interno addestrativo.',
   'Il logo dei Vigili del Fuoco è del Corpo Nazionale dei Vigili del Fuoco; il logo Team USAR M Sardegna è del Team. Uso interno.',
   'Ideazione, testi, calcoli e realizzazione dell\'app: © 2026 VE Alessio Corvino – Comando VVF Cagliari.',
 ];
@@ -111,11 +112,11 @@ function esportaTAC() {
 
 /* ---------- fabbisogno materiale ---------- */
 const TIPICI = {
-  paratech: [['raker', 'Una coppia di raker (H 3,00 m, 45°)', {H: 3, ang: 45, L: 2, fondo: 'duro'}], ['raker', 'Due coppie di raker (parete 6 m)', {H: 3, ang: 45, L: 6, fondo: 'duro'}],
-    ['verticale', 'Verticale: 4 puntelli, H 2,70 m', {D: 2.7, L: 3, tT: 10, tB: 10, basi: 'snodata'}], ['finestra', 'Finestra / porta (luce 1,00 × 2,10 m)', {W: 1, D: 2.1, tT: 10, tB: 5, basi: 'snodata'}],
+  paratech: [['raker', 'Due ritegni (H 3,00 m, 45°)', {H: 3, angT: 45, L: 2, fondo: 'duro'}], ['stampella', 'Due stampelle (H 3,00 m, 45°)', {H: 3, angT: 45, L: 2, fondo: 'duro'}], ['raker', 'Ritegni per parete di 6 m', {H: 3, angT: 45, L: 6, fondo: 'duro'}],
+    ['verticale', 'Sostegno verticale: 4 puntelli, H 2,70 m', {D: 2.7, L: 3, tT: 10, tB: 10, basi: 'snodata'}], ['finestra', 'Porte e finestre (luce 1,00 × 2,10 m)', {W: 1, D: 2.1, tT: 10, tB: 5, basi: 'snodata'}],
     ['tripode', 'Tripode spot shore (H 2,50 m)', {H: 2.5}], ['trincea', 'Trincea 2,00 m × 1,00 m, tratto 2,40 m', {H: 2, D: 1, L: 2.4, suolo: 'C'}], ['solaio', 'Solaio inclinato (puntelli 1,00 e 2,20 m)', {L1: 1, L2: 2.2, dist: 1.5, fondo: 'duro'}]],
-  airshore: [['colonna', 'Colonna (H 3,00 m)', {H: 3}], ['tripode', 'Tripode (H 2,60 m)', {H: 2.6}], ['raker', 'Una coppia di raker (H 2,50 m)', {H: 2.5, ang: 45, L: 2}], ['trincea', 'Trincea 2,00 m × 1,00 m, tratto 2,40 m', {H: 2, D: 1, L: 2.4, suolo: 'C'}],
-    ['verticale', 'Verticale: 3 puntelli, H 2,70 m', {D: 2.7, L: 2, tT: 10, tB: 10}]],
+  airshore: [['colonna', 'Colonna (H 3,00 m)', {H: 3}], ['tripode', 'Tripode (H 2,60 m)', {H: 2.6}], ['raker', 'Due ritegni (H 2,50 m, 45°)', {H: 2.5, angT: 45, L: 2}], ['stampella', 'Due stampelle (H 3,00 m, 45°)', {H: 3, angT: 45, L: 2}], ['trincea', 'Trincea 2,00 m × 1,00 m, tratto 2,40 m', {H: 2, D: 1, L: 2.4, suolo: 'C'}],
+    ['verticale', 'Sostegno verticale: 3 puntelli, H 2,70 m', {D: 2.7, L: 2, tT: 10, tB: 10}]],
 };
 function fabbisogno(sis) {
   const I = inv(sis);
