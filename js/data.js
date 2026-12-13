@@ -4,7 +4,7 @@
    tramite "Schede rapide AIRSHORE ART" USAR M Sardegna; USACE US&R Shoring Operations Guide ed. 5.0 (ott. 2021).
    Ideata e realizzata da Alessio Corvino. */
 'use strict';
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.4.2';
 
 /* ---------- SISTEMI ---------- */
 const SISTEMI = {
@@ -186,7 +186,7 @@ const CONFIG = {
   finestra:   {nome:'Finestra / porta', sotto:'architrave o apertura lesionata', img:{paratech:'img/ls_finestra_it.png', airshore:'img/as_modelli.jpg'}, sis:['paratech','airshore']},
   verticale:  {nome:'Verticale', sotto:'solaio o trave che flette', img:{paratech:'img/ls_verticale_it.png', airshore:'img/as_modelli.jpg'}, sis:['paratech','airshore']},
   orizzontale:{nome:'Orizzontale', sotto:'due pareti affacciate vicine', img:{paratech:'img/ls_orizzontale_it.png', airshore:'img/as_modelli.jpg'}, sis:['paratech','airshore']},
-  trincea:    {nome:'Trincea / scavo', sotto:'pareti di uno scavo che possono franare', img:{paratech:'img/trincea.png', airshore:'img/trincea.png'}, schema:true, sis:['paratech','airshore']},
+  trincea:    {nome:'Trincea / scavo', sotto:'pareti di uno scavo che possono franare', img:{paratech:'img/pt_trincea.jpg', airshore:'img/as_trincea.jpg'}, sis:['paratech','airshore']},
   colonna:    {nome:'Colonna', sotto:'carico pesante concentrato (3 puntelli uniti)', img:{airshore:'img/as_colonna.jpg'}, sis:['airshore']},
   tripode:    {nome:'Tripode puntello', sotto:'appoggio rapido temporaneo (spot shore)', img:{paratech:'img/ls_tripode_it.png', airshore:'img/as_tripode.jpg'}, sis:['paratech','airshore']},
   solaio:     {nome:'Solaio inclinato', sotto:'solaio crollato ma ancora collegato', img:{paratech:'img/ls_solaio_duro_it.png', airshore:'img/as_modelli.jpg'}, sis:['paratech','airshore']},
@@ -320,11 +320,11 @@ const PASSI = {
       ['Controventi','Se non blocca l\'accesso: nailing pad su un puntello sì e uno no e tavole in diagonale.','img/ls_orizzontale_it.png'],
     ],
     trincea: [
-      ['Metti in sicurezza','Allontana mezzi e persone dal bordo, togli la terra dal ciglio, metti tavole o pannelli sul bordo per camminare.','img/trincea.png'],
-      ['Pannelli','Cala i pannelli (multistrato con tavoloni verticali) contro le due pareti, uno di fronte all\'altro.','img/trincea.png'],
-      ['Primo puntello in alto','Dall\'alto, con l\'attrezzo di posa: puntello a 0,60 m dal bordo, basi snodate sui tavoloni. Pressione: 10,3 bar terreno A, 13,8 bar terreno B.','img/trincea.png'],
-      ['Puntelli in basso','Poi verso il basso, all\'interasse verticale calcolato; l\'ultimo entro 0,60 m dal fondo. Blocca le ghiere.','img/trincea.png'],
-      ['Ripeti lungo lo scavo','Stessa colonna di puntelli all\'interasse orizzontale calcolato. Solo dopo si entra.','img/trincea.png'],
+      ['Metti in sicurezza','Allontana mezzi e persone dal bordo, togli la terra dal ciglio, metti tavole o pannelli sul bordo per camminare.','img/pt_trincea.jpg'],
+      ['Pannelli','Cala i pannelli (multistrato con tavoloni verticali) contro le due pareti, uno di fronte all\'altro.','img/pt_trincea.jpg'],
+      ['Primo puntello in alto','Dall\'alto, con l\'attrezzo di posa: puntello a 0,60 m dal bordo, basi snodate sui tavoloni. Pressione: 10,3 bar terreno A, 13,8 bar terreno B.','img/pt_trincea.jpg'],
+      ['Puntelli in basso','Poi verso il basso, all\'interasse verticale calcolato; l\'ultimo entro 0,60 m dal fondo. Blocca le ghiere.','img/pt_trincea.jpg'],
+      ['Ripeti lungo lo scavo','Stessa colonna di puntelli all\'interasse orizzontale calcolato. Solo dopo si entra.','img/pt_trincea.jpg'],
     ],
     tripode: [
       ['Basi','Base incernierata 30 cm sul tubo di ciascuno dei 3 puntelli (se la ghiera finisce troppo in alto, montala sul pistone).','img/ls_tripode_it.png'],
@@ -349,11 +349,11 @@ const PASSI = {
   },
   airshore: {
     trincea: [
-      ['Metti in sicurezza','Allontana mezzi e persone dal bordo, togli la terra dal ciglio, tavole sul bordo per camminare.','img/trincea.png'],
-      ['Pannelli','Pannelli o tavoloni contro le due pareti, uno di fronte all\'altro.','img/trincea.png'],
-      ['Componi i puntelli','Puntello ART con al massimo una prolunga, testine fissate ai pannelli (chiodi o viti), due spinotti.','img/trincea.png'],
-      ['Posa dall\'alto','Primo puntello vicino al bordo, poi verso il basso. Comando da 10 bar: pressione consigliata 10 bar in trincea.','img/trincea.png'],
-      ['Ripeti e controlla','Altri puntelli lungo lo scavo all\'interasse deciso dal responsabile; spinotti inseriti. Solo dopo si entra.','img/trincea.png'],
+      ['Metti in sicurezza','Allontana mezzi e persone dal bordo, togli la terra dal ciglio, tavole sul bordo per camminare.','img/as_trincea.jpg'],
+      ['Pannelli','Pannelli o tavoloni contro le due pareti, uno di fronte all\'altro.','img/as_trincea.jpg'],
+      ['Componi i puntelli','Puntello ART con al massimo una prolunga, testine fissate ai pannelli (chiodi o viti), due spinotti.','img/as_trincea.jpg'],
+      ['Posa dall\'alto','Primo puntello vicino al bordo, poi verso il basso. Comando da 10 bar: pressione consigliata 10 bar in trincea.','img/as_trincea.jpg'],
+      ['Ripeti e controlla','Altri puntelli lungo lo scavo all\'interasse deciso dal responsabile; spinotti inseriti. Solo dopo si entra.','img/as_trincea.jpg'],
     ],
     _base: [
       ['Scegli e componi','Scegli puntello e lunghezza; monta testina, snodo e piastra di base. Fermi scattati, spinotto della piastra inserito. Al massimo una prolunga.','img/as_componenti.jpg'],
