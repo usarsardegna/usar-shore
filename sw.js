@@ -1,5 +1,5 @@
 /* USAR-SHORE · funzionamento senza rete. Ideata e realizzata da Alessio Corvino */
-const CACHE = 'usar-shore-v1.4.2';
+const CACHE = 'usar-shore-v1.4.3';
 const FILES = [
  "./",
  "index.html",
@@ -59,8 +59,9 @@ const FILES = [
  "img/pt_trincea.jpg",
  "img/as_trincea.jpg"
 ];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(f).catch(() => null))))); self.skipWaiting(); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(new Request(f, {cache: 'reload'})).catch(() => null))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x))))); self.clients.claim(); });
+self.addEventListener('message', e => { if (e.data === 'versione') e.source.postMessage({versione: CACHE}); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;

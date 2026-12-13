@@ -5,6 +5,13 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const LS = {get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
             set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
 const num = x => { if (x == null || x === '') return null; const n = parseFloat(String(x).replace(',', '.')); return isNaN(n) ? null : n; };
+async function forzaAggiornamento() {
+  if (!navigator.onLine) return toast('Serve la rete per aggiornare');
+  if (!confirm('Scarico di nuovo l\'app dal sito. Registro, misure e impostazioni restano. Continuare?')) return;
+  try { if ('caches' in window) for (const k of await caches.keys()) await caches.delete(k);
+    if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) {}
+  location.replace(location.pathname + '?v=' + Date.now());
+}
 function toast(t) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('usar-shore|' + t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 
@@ -358,7 +365,7 @@ function schede() {
 /* ---------- INFO E AMMINISTRAZIONE ---------- */
 function info() {
   shell(`<h2>Informazioni</h2>${AVVISO_INFO}
-   <div class="card"><b>USAR-SHORE</b> · versione ${APP_VERSION}<br>App puntelli del Team USAR M Sardegna: Paratech (Comando di Cagliari) e Airshore ART (Comando di Sassari).<br><br>
+   <div class="card"><b>USAR-SHORE</b> · versione ${APP_VERSION} <button class="btn sec small" style="display:inline-block;width:auto;margin-left:8px" onclick="forzaAggiornamento()">🔄 Aggiorna app</button><br>App puntelli del Team USAR M Sardegna: Paratech (Comando di Cagliari) e Airshore ART (Comando di Sassari).<br><br>
     <b>Ideata e realizzata da VE Alessio Corvino – Comando VVF Cagliari</b><br><span class="src">Immagini tratte dai manuali Paratech e Vetter. Regole da USACE US&R Shoring Operations Guide ed. 5.0 (ott. 2021).</span></div>
    <details class="card"><summary><b>Diritti e marchi</b></summary>${DIRITTI.map(t => `<div class="regola">${esc(t)}</div>`).join('')}</details>
    <div class="card"><h3>Funziona senza rete</h3><div class="src">Dopo la prima apertura l'app, le immagini e le schede PDF restano sul dispositivo. Il materiale è l'ultima copia letta da APP_ELENCO.</div>
@@ -397,7 +404,11 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window
 window.addEventListener('online', render); window.addEventListener('offline', render);
 (async () => {
   await caricaConfig();
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    const avevaSW = !!navigator.serviceWorker.controller; let ricaricata = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (avevaSW && !ricaricata) { ricaricata = true; toast('Aggiornamento installato: ricarico…'); setTimeout(() => location.reload(), 800); } });
+    navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(r => { r.update(); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update(); }); }).catch(() => {});
+  }
   const p = new URLSearchParams(location.search);
   if (p.get('sis') && SISTEMI[p.get('sis')]) S.sis = p.get('sis');
   if (LS.get('us_op_ok', '') !== CFG.pinOperatore || !CFG.pinOperatore) { pinTarget = 'op'; S.view = 'pin'; }
