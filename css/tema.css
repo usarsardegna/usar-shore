@@ -66,7 +66,7 @@ details summary{color:#fff}
   .homegrid aside .hero{width:100%;max-width:250px;margin:0 auto;display:block;filter:drop-shadow(0 6px 18px #000a)}
   .homegrid aside .sis{grid-template-columns:1fr}
   .homegrid h2{margin:4px 0 8px}
-  .tiles{grid-template-columns:repeat(4,1fr);gap:12px}
+  .tiles{grid-template-columns:repeat(5,1fr);gap:12px}
   /* altezza immagini calcolata sullo schermo: 2 righe di tessere senza scorrere */
   .tile img{height:clamp(70px,calc((100vh - 330px)/2 - 78px),170px)}
   .tile{padding:10px} .tile b{font-size:16px}
@@ -95,3 +95,22 @@ details summary{color:#fff}
 .nota{font-size:12.5px;color:#ffd54a;border-left:3px solid #f5c400;padding:4px 8px;background:#2a2307;border-radius:4px}
 .thumbs{display:flex;gap:6px;margin-top:6px;overflow:auto}.thumbs img{width:64px;height:52px;object-fit:contain;background:#fff;border-radius:6px;border:2px solid transparent;cursor:pointer;flex:none}.thumbs img.on{border-color:var(--rosso)}
 .card2{background:var(--card2);border-radius:10px}
+
+/* v1.4 · inserimento misure con lettere */
+.quotabox{background:#fff;border-radius:10px;padding:4px;margin:6px 0}
+.quota{display:block;width:100%;height:auto;max-height:260px}
+.tabm{display:flex;gap:6px;margin-bottom:4px}.tabm button{flex:1;padding:8px;border-radius:9px;border:1px solid #4a4247;background:var(--card2);color:var(--txt);font-weight:700;font-size:14px}
+.tabm button.on{background:var(--rosso);color:#fff;border-color:var(--rosso)}
+.prog{margin:8px 0 2px;padding:7px 10px;border-radius:8px;background:#3a2a10;color:#ffcf7a;font-weight:700;font-size:14px}.prog.ok{background:#123a22;color:#6fe39a}
+.fld2{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--linea)}
+.fld2 label{flex:1;font-size:15px;font-weight:600;color:var(--txt)}.fld2 label small{display:block;font-weight:400;color:var(--mut);font-size:12.5px;line-height:1.3}
+.lett{flex:0 0 30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
+.lett.vuota{background:transparent;border:1.5px dashed #5a5157;color:var(--mut);font-size:13px}
+.inp{display:flex;align-items:center;gap:5px}.inp input{width:104px;padding:10px 8px;border:2px solid #4a4247;border-radius:9px;font-size:19px;font-weight:800;text-align:right;background:var(--card2);color:#fff}
+.inp input:focus{outline:none;border-color:#ffb84d}.inp i{font-style:normal;font-weight:700;color:var(--mut);min-width:22px}
+.fld2.manca .inp input{border-color:#8c1022;background:#2a1418}
+.fld2 .seg{flex:0 0 auto}
+details.avz{margin-top:8px;border:1px solid var(--linea);border-radius:9px;padding:4px 10px}details.avz summary{cursor:pointer;padding:6px 0;color:var(--mut);font-weight:700}
+@media (min-width:1000px){.quota{max-height:clamp(140px,calc(100vh - 720px),260px)}.fld2{padding:6px 0}.prog{margin:4px 0 0;padding:5px 10px}}
+@media (max-width:640px){.fld2{flex-wrap:wrap}.fld2 label{flex:1 1 calc(100% - 44px)}.fld2 .inp,.fld2 .seg{margin-left:40px}.inp input{width:130px}}
+.soll .misure{margin-top:6px}.soll .quotabox .quota{max-height:170px}

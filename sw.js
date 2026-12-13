@@ -1,5 +1,5 @@
 /* USAR-SHORE · funzionamento senza rete. Ideata e realizzata da Alessio Corvino */
-const CACHE = 'usar-shore-v1.3.1';
+const CACHE = 'usar-shore-v1.4.1';
 const FILES = [
  "./",
  "index.html",
@@ -10,6 +10,7 @@ const FILES = [
  "js/data.js",
  "js/calcolo.js",
  "js/registro.js",
+ "js/misure.js",
  "js/sollevamento.js",
  "js/app.js",
  "img/as_colonna.jpg",
@@ -53,7 +54,9 @@ const FILES = [
  "icons/icon-512.png",
  "schede/Schede_rapide_puntelli_Airshore_ART.pdf",
  "schede/USAR-SHORE_Schede_rapide_Paratech_v2.pdf",
- "schede/USAR-SHORE_Schede_sollevamento.pdf"
+ "schede/USAR-SHORE_Schede_sollevamento.pdf",
+ "schede/USAR-SHORE_Scheda_trincea.pdf",
+ "img/trincea.png"
 ];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(f).catch(() => null))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x))))); self.clients.claim(); });

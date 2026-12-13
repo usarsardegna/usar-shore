@@ -26,6 +26,7 @@ const SVG_BIPODE = `<svg viewBox="0 0 240 150" xmlns="http://www.w3.org/2000/svg
 const FONTE_TRI = 'Paratech, manuale kit tripode PN 22-796300';
 const FONTE_BI = 'Paratech, scheda kit bipode 22-796810';
 const FONTE_AIR = 'Vetter AIRSHORE, manuale art. 9987019200 (04/2011)';
+const FONTE_CAT = 'Vetter, catalogo Airshore Rescue products 2006-2011, pag. 135 e 141';
 const SOLL = {
   tripode: {nome: 'Tripode di sollevamento', img: {paratech: [['img/pt_tripode_uso.jpg', 'Tripode Paratech in uso'], ['img/pt_tripode_componenti.jpg', 'Componenti del kit 22-796300'], ['img/pt_tripode_sollevamento.jpg', 'Sollevamento: misure e carichi massimi'], ['img/pt_tripode_basi.jpg', 'Basi sul foro: posizione corretta']], airshore: [['img/as_tripode.jpg', 'Treppiede Airshore (manuale Vetter)']]}, gambe: 3, lab: 'Distanza piedi – centro',
     uso: 'Sollevare o calare in verticale un carico o una persona sotto la testa: pozzi, botole, varchi nei solai, vani, scavi.',
@@ -40,9 +41,9 @@ const SOLL = {
     paratech: {lim: {apertura: 60}, fonte: FONTE_BI, fam: ['long', 'acme'],
       pezzi: {'P-BIH': 1, 'P-BIB': 2},
       comp: ['2 puntelli (LongShore o AcmeThread con prolunghe)', 'testa bipode 22-796820 (15 kg)', '2 basi incernierate con anello 22-796180E', 'tiranti davanti e dietro con ancoraggi', '2 verricelli o paranchi, connettori certificati']},
-    airshore: {lim: {}, fonte: FONTE_AIR + ' (il bipode non è descritto)', solo: ['A-F', 'A-E'],
-      pezzi: {'A-BIK': 2, 'A-BIP': 1},
-      comp: ['2 puntelli ART', '«KLEVIS BIPODE» e «PIASTRA BIPODE» (in APP_ELENCO di Sassari)', 'tiranti con ancoraggi', '2 verricelli o paranchi, connettori certificati']}},
+    airshore: {lim: {pressione: 2.5}, fonte: FONTE_CAT + ' (A-frame)', solo: ['A-F', 'A-E'],
+      pezzi: {'A-BIK': 2, 'A-BIP': 1, 'A-BPB12': 2, 'A-HPWIN': 1},
+      comp: ['set A-frame 7200 0317 01 (circa 67 kg) «per sollevare carichi pesanti»', '2 puntelli ART-F7-11 («TIPO F»)', '2 piastre di base 300 mm ART-BPB12', 'set A-frame ART-AFK 7200 0014 00 (in APP_ELENCO: «KLEVIS BIPODE» e «PIASTRA BIPODE», da verificare)', 'tiranti con ancoraggi; verricello ART-HPWIN (vale per treppiede e A-frame)']}},
 };
 const REGOLE_SOLL = [
   ['Non è un puntellamento: è una manovra di sollevamento. La fanno operatori formati, con le procedure del team per funi e sollevamento.', 'USAR-SHORE'],
@@ -53,6 +54,7 @@ const REGOLE_SOLL = [
   ['Se mescoli LongShore e altri puntelli nel tripode non superare il valore più basso.', FONTE_TRI],
   ['Bipode Paratech: apertura massima 60° tra le gambe (linee di riferimento sulla testa).', FONTE_BI],
   ['Bipode: sempre tenuto con i tiranti davanti e dietro, ancorati. La portata del bipode non è pubblicata: decide il responsabile con il manuale del kit.', FONTE_BI],
+  ['Airshore: il bipode nel catalogo Vetter si chiama A-frame (2 puntelli ART-F7-11, 2 piastre ART-BPB12, set ART-AFK). Serve a spostare carichi pesanti su brevi distanze quando non arriva una gru, e per il soccorso in scavi e trincee. Può essere azionato ad aria.', FONTE_CAT],
   ['Airshore: treppiede previsto dal manuale (pozzi, punti alti, scavi) con verricello a parte; pressione massima 2,5 bar; portate di sollevamento non indicate.', FONTE_AIR],
   ['Fune del carico il più verticale possibile, sotto la testa. Mai nessuno sotto il carico sospeso. Puntelli bloccati meccanicamente, mai solo ad aria.', 'Buona pratica · manuali Paratech e Vetter'],
 ];
@@ -77,7 +79,7 @@ function sollevamento() {
         if (L_.catena && Q > L_.catena) chk.push(['warn', `Carico oltre la portata della catena (${fmtKg(L_.catena)}): catena sempre in tiro e gambe entro ${L_.ang}°`]); }
       if (L_.pressione) chk.push(['warn', `Pressione massima ${String(L_.pressione).replace('.', ',')} bar; ogni puntello con due spinotti`]);
       if (k === 'bipode') chk.push(['warn', 'Tiranti davanti e dietro obbligatori, ancorati']);
-      if (S.sis === 'airshore' && k === 'bipode') chk.push(['ko', 'Bipode Airshore non descritto nel manuale: composizione e portata da verificare con il costruttore']);
+      if (S.sis === 'airshore' && k === 'bipode') chk.push(['warn', 'A-frame Airshore: il catalogo Vetter non dà una portata chiara. Decide il responsabile con il costruttore']);
       calc = `<div class="res"><div class="r"><span>Lunghezza gamba (indicativa)</span><b>${fmtM(Lg)}</b></div><div class="r"><span>Inclinazione dalla verticale</span><b>${Math.round(ang)}°</b></div>
         <div class="r"><span>Puntelli</span><b>${sol ? x.gambe + ' × ' + esc(descr(sol)) : 'nessuna combinazione'}</b></div>
         <div class="r"><span>Portata</span><b>${L_.carico ? 'max ' + fmtKg(L_.carico) + ' (sistema)' : '<span style="color:#ffb84d">non pubblicata</span>'}</b></div></div>`;
@@ -87,13 +89,14 @@ function sollevamento() {
     const G = x.img[S.sis], gi = Math.min(S['gal_' + k] || 0, Math.max(0, G.length - 1));
     const gal = G.length ? `<a href="${G[gi][0]}" target="_blank" title="Apri a tutto schermo"><img class="fig" src="${G[gi][0]}" alt=""></a><div class="src" style="text-align:center">${esc(G[gi][1])} · tocca per ingrandire · immagine dai manuali ${S.sis === 'paratech' ? 'Paratech' : 'Vetter'}</div>
       ${G.length > 1 ? `<div class="thumbs">${G.map((g, i) => `<img src="${g[0]}" class="${i === gi ? 'on' : ''}" onclick="S['gal_${k}']=${i};sollevamento()" alt="">`).join('')}</div>` : ''}`
-      : '<div class="card2 src" style="padding:30px;text-align:center">Nessuna immagine: il bipode non è descritto nel manuale Airshore</div>';
+      : `<div class="card2 src" style="padding:14px;text-align:center">📷 Foto non disponibile. Nel catalogo Vetter il bipode Airshore si chiama «A-frame»: appena arriva una foto di quello di Sassari montato la mettiamo qui. Lo schema delle misure è qui sotto.</div>`;
     return `<div class="card soll"><h3>${x.nome}</h3>${gal}
       <p style="margin:8px 0">${esc(x.uso)}</p>
       <div class="regola"><b>Cosa serve · ${SISTEMI[S.sis].nome}</b><small>${d.comp.map(esc).join(' · ')}</small></div>
-      <div class="fld"><label>Altezza della testa<small>dal piano delle basi</small></label><input type="text" inputmode="decimal" value="${v[k + 'H'] || ''}" oninput="setSoll('${k}H',this.value)"> m</div>
-      <div class="fld"><label>${x.lab}</label><input type="text" inputmode="decimal" value="${v[k + 'D'] || ''}" oninput="setSoll('${k}D',this.value)"> m</div>
-      <div class="fld"><label>Carico da sollevare<small>facoltativo</small></label><input type="text" inputmode="decimal" value="${v[k + 'Q'] || ''}" oninput="setSoll('${k}Q',this.value)"> kg</div>
+      <div class="misure"><div class="quotabox">${QUOTE['soll_' + k]}</div>
+       ${campoS(k, 'H', 'A', 'Altezza della testa', 'm', 'Da terra (piano delle basi) alla testa.')}
+       ${campoS(k, 'D', 'B', x.lab, 'm', x.gambe === 3 ? 'Dal centro (sotto la testa) a un piede.' : 'Da un piede all\'altro.')}
+       ${campoS(k, 'Q', '', 'Peso da sollevare (se lo sai)', 'kg', '')}</div>
       ${calc}${chk.length ? `<ul class="chk" style="margin-top:6px">${chk.map(([l, t]) => `<li class="${l}">${esc(t)}</li>`).join('')}</ul>` : ''}
       <div style="margin-top:8px"><b>Materiale</b> <span class="src">${manc.length ? '· mancano pezzi' : '· tutto disponibile'}</span>${matHtml}</div>
       <div class="src" style="margin-top:6px">Fonte: ${esc(d.fonte)}</div></div>`; };
@@ -103,6 +106,9 @@ function sollevamento() {
    <div class="card"><h3>Regole</h3>${REGOLE_SOLL.map(([t, f]) => `<div class="regola">${esc(t)}<small>Fonte: ${esc(f)}</small></div>`).join('')}
     <a class="btn blu small" href="schede/USAR-SHORE_Schede_sollevamento.pdf" target="_blank">📘 Scheda sollevamento (PDF)</a></div>`, 'home');
 }
-function setSoll(k, x) { S.v._soll = Object.assign({}, S.v._soll || {}, {[k]: x}); LS.set('us_valori', S.v);
+function campoS(k, f, L, t, u, h) { const v = (S.v._soll || {})[k + f];
+  return `<div class="fld2">${L ? badge(L) : '<b class="lett vuota">+</b>'}<label>${t}${h ? `<small>${h}</small>` : ''}</label>
+   <span class="inp"><input type="text" inputmode="decimal" placeholder="${u === 'kg' ? 'es. 500' : 'es. 2,50'}" value="${v != null ? String(v).replace('.', ',') : ''}" oninput="setSoll('${k}${f}',this.value)"><i>${u}</i></span></div>`; }
+function setSoll(k, x) { if (!/Q$/.test(k)) { const n = num(x); clearTimeout(window._cT); if (n >= 20) { x = String(n / 100); window._cT = setTimeout(() => toast(`Hai scritto ${n}: lo leggo come centimetri = ${fmtM(n)}`), 900); } } S.v._soll = Object.assign({}, S.v._soll || {}, {[k]: x}); LS.set('us_valori', S.v);
   clearTimeout(window._sT); window._sT = setTimeout(() => { const y = window.scrollY; const el = document.activeElement && document.activeElement.getAttribute('oninput'); sollevamento(); window.scrollTo(0, y);
     if (el) { const f = [...document.querySelectorAll('input')].find(i => i.getAttribute('oninput') === el); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } } }, 700); }

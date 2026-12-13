@@ -89,7 +89,7 @@ function calcola(cfg, sis, v, inventario) {
   const ok = t => R.check.push({l: 'ok', t}), warn = t => R.check.push({l: 'warn', t}), ko = t => R.check.push({l: 'ko', t});
   const S = SISTEMI[sis];
   const accAir = (v.ingombro != null ? v.ingombro : 10);
-  if (S.noPortate) warn('Portate Airshore «da verificare»: il manuale 11/2014 non le riporta. Non usare valori di altri sistemi.');
+  if (S.noPortate && cfg !== 'trincea') warn('Portate Airshore «da verificare»: il manuale 11/2014 non le riporta. Non usare valori di altri sistemi.');
 
   const basiPT = v.basi === 'u' ? ['P-CH4', 'P-CH4'] : v.basi === 'rigida' ? ['P-RB6', 'P-RB6'] : ['P-SB6', 'P-SB6'];
   const aggBasi = sis === 'paratech' ? basiPT.reduce((a, id) => a + P[id].agg, 0) : accAir;
@@ -127,6 +127,40 @@ function calcola(cfg, sis, v, inventario) {
     if (cfg === 'verticale') { if (sis === 'paratech') R.mat.add('P-NAIL', Math.ceil(n / 2)); R.mat.nota('trave di testa, trave di base, tavole 5×15 per controventi a X, chiodi'); if (n >= 3) ok('Almeno 3 puntelli con controventi a X.'); }
     if (cfg === 'orizzontale') { R.mat.nota('travi a muro 10×10 o 15×15, tavole 5×15 per controventi, chiodi'); ok('Interasse di riferimento ≤ 1,20 m.'); }
     if (sol.prolBasso) warn('Prolunga ' + sol.ext.map(e => e.nome).join('') + ': solo in basso, sul lato del tubo (puntello capovolto).');
+    if (!sol.disponibile) ko('Con il materiale in inventario non basta: vedi pezzi mancanti.');
+    return R;
+  }
+
+  if (cfg === 'trincea') {
+    const Hd = v.H || 0, W = v.D || 0, Lt = v.L || 0, suolo = v.suolo || 'C'; if (!Hd || !W) return null;
+    const need = cm(W) - (v.tT || 0) - (v.tB || 0) - aggBasi, ft = x => x / 0.3048;
+    const bandaP = [8, 12, 16, 20].find(b => ft(Hd) <= b), bandaL = [4, 8, 12].find(b => ft(W) <= b);
+    let hs = 1.2, vs = 1.2, fuori = false;
+    if (!bandaP) { ko('Profondità oltre 6,10 m: fuori dalle tabelle. Serve un sistema progettato.'); fuori = true; }
+    else if (!bandaL) { ko('Larghezza oltre 3,66 m: fuori dalle tabelle. Serve un sistema progettato.'); fuori = true; }
+    else { const c = TRINCEA_TAB[suolo][bandaP][bandaL];
+      if (!c) { ko('Terreno ' + suolo + ' con questa profondità e larghezza: non ammesso dalla tabella (NA). Serve un sistema progettato.'); fuori = true; }
+      else { hs = c[0] * 0.3048; vs = c[1] * 0.3048; } }
+    const righe = Hd <= 1.2 ? 1 : Math.max(2, Math.ceil((Hd - 1.2) / vs) + 1), colonne = Lt <= 1.25 ? 1 : Math.ceil(Lt / hs) + 1, n = righe * colonne;
+    R.righe.push(['Terreno', suolo + ' · ' + SUOLI[suolo]]);
+    R.righe.push(['Lunghezza puntello (tra le basi)', fmtM(need)]);
+    if (!fuori) R.righe.push(['Interasse massimo', 'orizzontale ' + fmtM(cm(hs)) + ' · verticale ' + fmtM(cm(vs)) + (sis === 'airshore' ? ' (riferimento Paratech)' : '')]);
+    R.righe.push(['Puntelli', righe + ' in altezza × ' + colonne + ' lungo lo scavo = ' + n]);
+    R.righe.push(['Posizione', righe === 1 ? 'a metà profondità' : 'il primo a 0,60 m dal bordo, l\'ultimo a 0,60 m dal fondo']);
+    const sol = scegli(sis, need, n, Object.assign({}, inv), sis === 'paratech' ? {fam: ['acme']} : {});
+    if (!sol) { ko('Nessun puntello ' + (sis === 'paratech' ? 'LockStroke/AcmeThread ' : '') + 'copre ' + fmtM(need) + '.'); return R; }
+    R.sol.push(sol); R.righe.push(['Puntello', descr(sol)]);
+    R.righe.push(['Pressione di posa', sis === 'paratech' ? (suolo === 'A' ? '10,3 bar (150 psi)' : suolo === 'B' ? '13,8 bar (200 psi)' : 'non indicata dal manuale per terreno C') : '10 bar consigliati (comando da 10 bar)']);
+    R.unita = n; R.mat.sol(Object.assign({}, sol, {n}));
+    if (sis === 'paratech') basiPT.forEach(id => R.mat.add(id, n)); else R.mat.add('A-HEAD', n).add('A-SC', n);
+    R.mat.nota('pannelli in multistrato con tavoloni verticali (2 per ogni colonna di puntelli), tavole sul bordo, scala, cunei, chiodi');
+    if (sis === 'paratech') { ok('Solo LockStroke/AcmeThread: tabelle Paratech per la trincea (coeff. 4:1).');
+      if (suolo === 'C') warn('Terreno C: il manuale Paratech non indica la pressione di posa. Decide il responsabile.');
+      if (!PEZZI.some(p => p.sis === 'paratech' && p.fam === 'acme' && p.tipo === 'puntello' && (inv[p.id] || 0) > 0)) ko('In inventario non ci sono LockStroke né AcmeThread: i LongShore non sono previsti per la trincea.'); }
+    else { warn('Airshore: il manuale non dà interassi per la trincea. Valori Paratech solo come riferimento: decide il responsabile.'); warn('Pressione in trincea 10 bar: solo con comando e tubo da 10 bar. Mai oltre 2,5 bar negli edifici.'); }
+    if (Hd > 1.5) warn('Scavo oltre 1,50 m: nessuno entra prima che le pareti siano puntellate.');
+    ok('Nessuno sotto il bordo: posa dall\'alto, dall\'alto verso il basso.');
+    if (sol.prolBasso) warn('Prolunga ' + sol.ext.map(e => e.nome).join('') + ': solo in basso.');
     if (!sol.disponibile) ko('Con il materiale in inventario non basta: vedi pezzi mancanti.');
     return R;
   }

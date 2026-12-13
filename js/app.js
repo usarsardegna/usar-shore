@@ -27,7 +27,7 @@ const invMeta = () => LS.get('us_inv_meta', {paratech: 'APP_ELENCO · copia del 
 function vals(cfg) { const d = defaults(cfg), g = ingombroDef(cfg, S.sis); if (g != null) d.ingombro = g; const v = Object.assign(d, (S.v[cfg] || {})); if (S.v[cfg] && S.v[cfg].ingombro == null && g != null) v.ingombro = g; return v; }
 function defaults(cfg) {
   return ({raker: {ang: 45, fondo: 'duro'}, finestra: {tT: 10, tB: 5, basi: 'snodata'}, verticale: {tT: 10, tB: 10, basi: 'snodata'},
-    orizzontale: {tT: 10, tB: 10, basi: 'snodata'}, colonna: {}, tripode: {}, bipode: {}, solaio: {fondo: 'duro', dist: 1.5}})[cfg] || {};
+    orizzontale: {tT: 10, tB: 10, basi: 'snodata'}, trincea: {tT: 5, tB: 5, basi: 'snodata', suolo: 'C'}, colonna: {}, tripode: {}, bipode: {}, solaio: {fondo: 'duro', dist: 1.5}})[cfg] || {};
 }
 function salvaV(cfg, k, x) { S.v[cfg] = Object.assign({}, S.v[cfg] || {}, {[k]: x}); LS.set('us_valori', S.v); }
 
@@ -125,31 +125,36 @@ function addFoto(files) {
 }
 
 /* ---------- CONFIGURAZIONE: misure, calcolo, materiale ---------- */
-const CAMPI = {
-  raker: [['H', 'Altezza punto di inserimento', 'm', 'a livello del solaio o max 60 cm sotto'], ['ang', 'Angolo', 'seg', [45, 60]], ['L', 'Lunghezza parete da puntellare', 'm'], ['fondo', 'Fondo', 'seg', ['duro', 'terra']]],
-  finestra: [['W', 'Larghezza apertura (luce)', 'm'], ['D', 'Altezza netta apertura', 'm', 'da davanzale/pavimento ad architrave'], ['tT', 'Trave di testa', 'cm', 'altezza; 0 se non c\'è'], ['tB', 'Trave di base', 'cm', '0 se non c\'è'], ['basi', 'Basi', 'basi'], ['carico', 'Carico stimato', 'kg', 'facoltativo']],
-  verticale: [['D', 'Altezza netta pavimento – solaio', 'm'], ['L', 'Lunghezza zona da puntellare', 'm'], ['tT', 'Trave di testa', 'cm'], ['tB', 'Trave di base', 'cm'], ['basi', 'Basi', 'basi'], ['carico', 'Carico stimato', 'kg', 'facoltativo · usa «Stima carico»']],
-  orizzontale: [['D', 'Distanza tra le due pareti', 'm'], ['L', 'Lunghezza tratto da contenere', 'm'], ['H', 'Altezza zona da contenere', 'm'], ['tT', 'Trave a muro lato A', 'cm'], ['tB', 'Trave a muro lato B', 'cm'], ['basi', 'Basi', 'basi']],
-  colonna: [['H', 'Altezza netta (appoggio – carico)', 'm'], ['ingombro', 'Ingombro piastre + snodi', 'cm', 'stima: misurare in opera']],
-  tripode: [['H', 'Altezza da terra al punto da sostenere', 'm'], ['r', 'Distanza piedi – centro', 'm', 'vuoto = metà altezza'], ['ingombro', 'Ingombro testa + basi', 'cm', 'stima: Paratech 25, Airshore 15']],
-  bipode: [['H', 'Altezza da terra al punto da sostenere', 'm'], ['r', 'Distanza piedi – centro', 'm', 'vuoto = metà altezza'], ['ingombro', 'Ingombro testa + basi', 'cm', 'stima']],
-  solaio: [['L1', 'Lunghezza puntello corto', 'm', 'misura perpendicolare piano – solaio'], ['L2', 'Lunghezza puntello lungo', 'm'], ['dist', 'Distanza tra i due puntelli', 'm'], ['fondo', 'Fondo', 'seg', ['duro', 'terra']]],
-};
-function campo(cfg, [k, lab, u, extra], v) {
-  if (u === 'seg') return `<div class="fld"><label>${lab}</label><div class="seg">${extra.map(o => `<button class="${String(v[k]) === String(o) ? 'on' : ''}" onclick="setV('${k}','${o}',true)">${o}${typeof o === 'number' ? '°' : ''}</button>`).join('')}</div></div>`;
+/* campi e disegni quotati in js/misure.js */
+function campo(cfg, f, v) {
+  const {k, L, t, u, o, h} = f, aiuto = h ? `<small>${h}</small>` : '';
+  if (u === 'seg') return `<div class="fld2">${badge(L) || '<b class="lett vuota">•</b>'}<label>${t}${aiuto}</label><div class="seg">${o.map(x => `<button class="${String(v[k]) === String(x) ? 'on' : ''}" onclick="setV('${k}','${x}',true)">${x}${typeof x === 'number' ? '°' : ''}</button>`).join('')}</div></div>`;
   if (u === 'basi') return S.sis === 'paratech'
-    ? `<div class="fld"><label>${lab}<small>Paratech: aumento di lunghezza da Tab. 2-1</small></label><div class="seg">${[['snodata', 'snodate'], ['rigida', 'rigide'], ['u', 'a U']].map(([o, t]) => `<button class="${v[k] === o ? 'on' : ''}" onclick="setV('${k}','${o}',true)">${t}</button>`).join('')}</div></div>`
-    : `<div class="fld"><label>Ingombro testine + snodi/piastre<small>${ingombroMisurato() ? 'valore misurato in magazzino' : 'stima: il manuale non lo riporta, misurare'}</small></label><input type="text" inputmode="decimal" value="${v.ingombro != null ? v.ingombro : 10}" oninput="setV('ingombro',this.value)"> cm</div>`;
-  return `<div class="fld"><label>${lab}${extra ? `<small>${extra}</small>` : ''}</label><input type="text" inputmode="decimal" value="${v[k] != null ? String(v[k]).replace('.', ',') : ''}" placeholder="0" oninput="setV('${k}',this.value)"> ${u}</div>`;
+    ? `<div class="fld2"><b class="lett vuota">+</b><label>${t}<small>Paratech: cambia di poco la lunghezza (Tab. 2-1)</small></label><div class="seg">${[['snodata', 'snodate'], ['rigida', 'rigide'], ['u', 'a U']].map(([x, tt]) => `<button class="${v[k] === x ? 'on' : ''}" onclick="setV('${k}','${x}',true)">${tt}</button>`).join('')}</div></div>`
+    : `<div class="fld2"><b class="lett vuota">+</b><label>Ingombro testine e snodi<small>${ingombroMisurato() ? 'valore misurato in magazzino' : 'stima: il manuale non lo riporta'}</small></label><span class="inp"><input type="text" inputmode="decimal" value="${v.ingombro != null ? String(v.ingombro).replace('.', ',') : 10}" oninput="setV('ingombro',this.value)"><i>cm</i></span></div>`;
+  return `<div class="fld2${L && (v[k] == null || v[k] === '') ? ' manca' : ''}">${badge(L) || '<b class="lett vuota">+</b>'}<label>${t}${aiuto}</label>
+    <span class="inp"><input type="text" inputmode="decimal" placeholder="${u === 'm' ? 'es. 2,50' : u === 'kg' ? 'es. 1000' : 'es. 10'}" value="${v[k] != null && v[k] !== '' ? String(v[k]).replace('.', ',') : ''}" oninput="setV('${k}',this.value)" onchange="rifai(this,'${k}')"><i>${u}</i></span></div>`;
 }
-function setV(k, x, rer) { const n = num(x); salvaV(S.cfg, k, ['basi', 'fondo'].includes(k) ? x : n); rer ? configView() : aggiornaRis(); }
+function rifai(el, k) { const x = vals(S.cfg)[k]; if (x != null && x !== '') el.value = String(x).replace('.', ','); }
+function setV(k, x, rer) { let n = num(x); const f = (CAMPI[S.cfg] || []).find(c => c.k === k);
+  clearTimeout(window._cT); if (f && f.u === 'm' && n != null && n >= 20) { n = n / 100; const m = fmtM(Math.round(n * 100)); window._cT = setTimeout(() => toast(`Hai scritto ${x}: lo leggo come centimetri = ${m}`), 900); }
+  salvaV(S.cfg, k, ['basi', 'fondo', 'ang', 'suolo'].includes(k) && isNaN(+x) ? x : (k === 'ang' ? +x : n)); rer ? configView() : (aggiornaRis(), aggProg()); }
+function aggProg() { const v = vals(S.cfg), lett = CAMPI[S.cfg].filter(f => f.L), fatte = lett.filter(f => v[f.k] != null && v[f.k] !== '').length, p = $('.prog');
+  if (p) { p.className = 'prog' + (fatte === lett.length ? ' ok' : ''); p.textContent = fatte === lett.length ? '✔ Misure complete' : `Misure inserite: ${fatte} di ${lett.length}`; }
+  document.querySelectorAll('.fld2 input').forEach(i => { const m = (i.getAttribute('oninput') || '').match(/setV\('(\w+)'/); if (!m) return; const f = CAMPI[S.cfg].find(c => c.k === m[1]); if (f && f.L) i.closest('.fld2').classList.toggle('manca', v[f.k] == null || v[f.k] === ''); }); }
 
 function configView() {
   const c = CONFIG[S.cfg], v = vals(S.cfg);
   shell(`<div class="cfggrid"><div class="colL"><h2>${c.nome} <span class="src">· ${c.sotto}</span></h2>
    <div class="sis">${c.sis.map(id => `<button class="${S.sis === id ? 'on' : ''}" onclick="setSis('${id}')"><b>${SISTEMI[id].nome}</b><small>${SISTEMI[id].sede}</small></button>`).join('')}</div>
-   <div class="card" style="margin-top:10px"><img class="fig" src="${c.img[S.sis]}" alt=""><div class="src" style="text-align:center">Immagine tratta dai manuali ${S.sis === 'paratech' ? 'Paratech' : 'Vetter Airshore'}</div></div>
-   <div class="card"><h3>Misure reali</h3>${CAMPI[S.cfg].map(f => campo(S.cfg, f, v)).join('')}
+   <div class="card misure" style="margin-top:10px">
+     <div class="tabm"><button class="${S.vistaImg ? '' : 'on'}" onclick="S.vistaImg=0;configView()">📏 Come misurare</button><button class="${S.vistaImg ? 'on' : ''}" onclick="S.vistaImg=1;configView()">🖼 Immagine dal manuale</button></div>
+     ${S.vistaImg ? `<img class="fig" src="${c.img[S.sis]}" alt=""><div class="src" style="text-align:center">${c.schema ? 'Schema USAR-SHORE: i manuali non hanno un disegno della trincea' : 'Immagine tratta dai manuali ' + (S.sis === 'paratech' ? 'Paratech' : 'Vetter Airshore')}</div>`
+       : `<div class="quotabox">${QUOTE[S.cfg] || ''}</div><div class="src" style="text-align:center">Misura con il metro le quote colorate e scrivile qui sotto, nella casella con la stessa lettera. Metri con la virgola (2,50); se scrivi 250 lo leggo come centimetri.</div>`}
+     ${(() => { const F = CAMPI[S.cfg], base = F.filter(f => !f.f), avz = F.filter(f => f.f), lett = F.filter(f => f.L), fatte = lett.filter(f => v[f.k] != null && v[f.k] !== '').length;
+       return `<div class="prog ${fatte === lett.length ? 'ok' : ''}">${fatte === lett.length ? '✔ Misure complete' : `Misure inserite: ${fatte} di ${lett.length}`}</div>
+       ${base.map(f => campo(S.cfg, f, v)).join('')}
+       ${avz.length ? `<details class="avz" ${S.avz ? 'open' : ''} ontoggle="S.avz=this.open"><summary>Altre opzioni (facoltative: se non sai, lascia così)</summary>${avz.map(f => campo(S.cfg, f, v)).join('')}</details>` : ''}`; })()}
      ${['verticale', 'finestra'].includes(S.cfg) ? `<button class="btn sec small" onclick="stimaCarico()">⚖ Stima carico (orientativa)</button><div id="stima"></div>` : ''}</div></div>
    <div class="colR" id="ris"></div></div>`, 'home');
   aggiornaRis();
@@ -162,7 +167,7 @@ function stimaCarico() {
 }
 function usaStima() { const a = num($('#sa').value) || 0, k = num($('#ss').value) || 0, m = num($('#sm').value) || 0; const t = Math.round(a * (k + m * PESO_MACERIE)); salvaV(S.cfg, 'carico', t); toast('Carico stimato: ' + t.toLocaleString('it-IT') + ' kg'); configView(); }
 
-const UNITA = {raker: 'raker', finestra: 'montanti', verticale: 'puntelli', orizzontale: 'puntelli', colonna: 'colonne', tripode: 'tripodi', bipode: 'bipodi', solaio: 'puntellamenti'};
+const UNITA = {raker: 'raker', finestra: 'montanti', verticale: 'puntelli', orizzontale: 'puntelli', trincea: 'puntelli', colonna: 'colonne', tripode: 'tripodi', bipode: 'bipodi', solaio: 'puntellamenti'};
 let ULTIMO = null;
 function aggiornaRis() {
   const v = vals(S.cfg), I = inv(S.sis), R = calcola(S.cfg, S.sis, v, I); ULTIMO = R;
@@ -224,7 +229,7 @@ function testoRiepilogo() {
 function stampa() {
   const R = ULTIMO, c = CONFIG[S.cfg], r = S.ril, v = vals(S.cfg), now = new Date();
   if (!R) return toast('Inserisci prima le misure');
-  const misure = CAMPI[S.cfg].filter(f => v[f[0]] != null && v[f[0]] !== '').map(f => `<tr><td>${f[1]}</td><td>${esc(String(v[f[0]]).replace('.', ','))} ${f[2] === 'seg' || f[2] === 'basi' ? '' : f[2]}</td></tr>`).join('');
+  const misure = CAMPI[S.cfg].filter(f => v[f.k] != null && v[f.k] !== '').map(f => `<tr><td>${f.L ? f.L + ' · ' : ''}${f.t}</td><td>${esc(String(v[f.k]).replace('.', ','))} ${f.u === 'seg' || f.u === 'basi' ? (f.k === 'ang' ? '°' : '') : f.u}</td></tr>`).join('');
   $('#stampa').innerHTML = `
    <div class="ph"><img src="img/logo_vvf.png"><img src="img/logo_usar.png"><div><b>VIGILI DEL FUOCO</b><br><b style="color:#c8102e">USAR M SARDEGNA</b></div>
     <div style="margin-left:auto;text-align:right"><h1>SCHEDA DI PUNTELLAMENTO</h1>USAR-SHORE · ${now.toLocaleString('it-IT')}</div></div>
@@ -233,7 +238,7 @@ function stampa() {
     <tr><td>Tipo di costruzione</td><td>${esc(r.tipo)}</td></tr><tr><td>Danni osservati</td><td>${esc(r.danni.join('; '))}</td></tr><tr><td>Note</td><td>${esc(r.note)}</td></tr></table>
    <h4>${c.nome} · ${SISTEMI[S.sis].nome} (${SISTEMI[S.sis].sede})</h4>
    <div style="display:flex;gap:10px" class="nob"><div style="flex:1"><table>${misure}</table><br><table>${R.righe.map(([a, b]) => `<tr><td>${a}</td><td><b>${esc(b)}</b></td></tr>`).join('')}</table></div>
-    <div style="width:42%;text-align:center"><img class="fig" src="${c.img[S.sis]}"><div style="font-size:7.5pt">Immagine tratta dai manuali ${S.sis === 'paratech' ? 'Paratech' : 'Vetter'}</div></div></div>
+    <div style="width:42%;text-align:center"><img class="fig" src="${c.img[S.sis]}"><div style="font-size:7.5pt">${c.schema ? 'Schema USAR-SHORE' : 'Immagine tratta dai manuali ' + (S.sis === 'paratech' ? 'Paratech' : 'Vetter')}</div></div></div>
    <h4>Verifiche</h4><table>${R.check.map(x => `<tr><td style="width:8%">${x.l === 'ok' ? '✔' : x.l === 'warn' ? '!' : '✖'}</td><td>${esc(x.t)}</td></tr>`).join('')}</table>
    <h4>Materiale</h4><table><tr><th>Pezzo</th><th>Codice</th><th>Serve</th><th>In inventario</th><th>Preso</th></tr>
     ${Object.entries(R.mat.m).filter(([, q]) => q > 0).map(([id, q]) => `<tr><td>${esc(P[id].nome)}</td><td>${P[id].cod}</td><td>${q}</td><td>${inv(S.sis)[id] || 0}</td><td>☐</td></tr>`).join('')}</table>
@@ -344,6 +349,7 @@ function schede() {
    <a class="btn" href="schede/USAR-SHORE_Schede_rapide_Paratech_v2.pdf" target="_blank">📘 Schede rapide Paratech v2 (Cagliari)</a>
    <a class="btn blu" href="schede/Schede_rapide_puntelli_Airshore_ART.pdf" target="_blank">📘 Schede rapide Airshore ART (Sassari)</a>
    <a class="btn sec" href="schede/USAR-SHORE_Schede_sollevamento.pdf" target="_blank">📘 Scheda sollevamento: tripode e bipode</a>
+   <a class="btn sec" href="schede/USAR-SHORE_Scheda_trincea.pdf" target="_blank">📘 Scheda trincea: Paratech e Airshore</a>
    <h2>Regole generali</h2><div class="card">${REGOLE.generali.map(([t, f]) => `<div class="regola">${esc(t)}<small>Fonte: ${esc(f)}</small></div>`).join('')}</div>
    ${Object.entries(CONFIG).map(([k, c]) => `<details class="card"><summary><b>${c.nome}</b></summary>${(REGOLE[k] || []).map(([t, f]) => `<div class="regola">${esc(t)}<small>Fonte: ${esc(f)}</small></div>`).join('')}</details>`).join('')}
    <div class="src">Fonti: ${esc(FONTE_SOG)}; ${esc(SISTEMI.paratech.fonte)}; ${esc(SISTEMI.airshore.fonte)}. Traduzione e sintesi ad uso interno addestrativo.</div>`, 'schede');
@@ -352,7 +358,7 @@ function schede() {
 /* ---------- INFO E AMMINISTRAZIONE ---------- */
 function info() {
   shell(`<h2>Informazioni</h2>${AVVISO_INFO}
-   <div class="card"><b>USAR-SHORE</b> · versione ${APP_VERSION}<br>App puntelli del Team USAR M Sardegna: Paratech (Comando di Cagliari) e Airshore ART (sede di Sassari).<br><br>
+   <div class="card"><b>USAR-SHORE</b> · versione ${APP_VERSION}<br>App puntelli del Team USAR M Sardegna: Paratech (Comando di Cagliari) e Airshore ART (Comando di Sassari).<br><br>
     <b>Ideata e realizzata da VE Alessio Corvino – Comando VVF Cagliari</b><br><span class="src">Immagini tratte dai manuali Paratech e Vetter. Regole da USACE US&R Shoring Operations Guide ed. 5.0 (ott. 2021).</span></div>
    <details class="card"><summary><b>Diritti e marchi</b></summary>${DIRITTI.map(t => `<div class="regola">${esc(t)}</div>`).join('')}</details>
    <div class="card"><h3>Funziona senza rete</h3><div class="src">Dopo la prima apertura l'app, le immagini e le schede PDF restano sul dispositivo. Il materiale è l'ultima copia letta da APP_ELENCO.</div>

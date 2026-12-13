@@ -4,7 +4,7 @@
    tramite "Schede rapide AIRSHORE ART" USAR M Sardegna; USACE US&R Shoring Operations Guide ed. 5.0 (ott. 2021).
    Ideata e realizzata da Alessio Corvino. */
 'use strict';
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.4.1';
 
 /* ---------- SISTEMI ---------- */
 const SISTEMI = {
@@ -14,7 +14,7 @@ const SISTEMI = {
     pressioneMax: 'Crolli: max 3,4 bar (50 psi), poi serrare a mano la ghiera (USACE SOG). Mai oltre 17,2 bar (limite del comando).',
   },
   airshore: {
-    id: 'airshore', nome: 'Airshore ART', sede: 'Sede di Sassari', colore: '#1f4e8c',
+    id: 'airshore', nome: 'Airshore ART', sede: 'Comando di Sassari', colore: '#1f4e8c',
     fonte: 'Vetter AIRSHORE art. 9987019202 (ed. 11/2014) – Schede rapide USAR M Sardegna',
     pressioneMax: 'Edifici crollati: max 2,5 bar. Avvio comando max 4,0 bar. Solo aria compressa o CO₂.',
     noPortate: true,
@@ -171,12 +171,22 @@ const RAKER_TAB = {
 // Tripode Paratech con LongShore (spot shore) – manuale kit tripode PN 22-796300, coeff. 4:1 (piedi → kg)
 const TRI_SPOT = {6:28141,7:28141,8:25583,9:20466,10:15350,11:12791,12:8954,13:8954,14:7675,15:5756,16:3837};
 
+// Trincea – Paratech LockStroke/AcmeThread, Tab. 2-4/2-5/2-6 (coeff. 4:1). Chiave: profondità max (ft) → larghezza max (ft) → [interasse orizzontale ft, verticale ft]; null = non ammesso
+const TRINCEA_TAB = {
+  A: {8:{4:[8,4],8:[8,4],12:[4,4]}, 12:{4:[8,4],8:[8,4],12:[4,4]}, 16:{4:[8,4],8:[6,4],12:[4,4]}, 20:{4:[8,4],8:[6,4],12:[3,2]}},
+  B: {8:{4:[8,4],8:[6,4],12:[2,4]}, 12:{4:[6,4],8:[4,4],12:[3,2]}, 16:{4:[6,4],8:[4,4],12:[2,2]}, 20:{4:[2,2],8:[2,2],12:null}},
+  C: {8:{4:[6,4],8:[4,4],12:[2,2]}, 12:{4:[4,4],8:[3,4],12:null}, 16:{4:[3,4],8:[2,4],12:null}, 20:{4:[2,4],8:[2,2],12:null}},
+};
+const SUOLI = {A: 'compatto (argilla dura, mai scavato)', B: 'medio (limo, ghiaia, già scavato o fessurato)', C: 'sciolto (sabbia, bagnato, con acqua o già franato)'};
+const FONTE_TR = 'Paratech PN 22-796195 (LockStroke/AcmeThread), Tab. 2-4, 2-5, 2-6';
+
 /* ---------- TIPI DI PUNTELLAMENTO ---------- */
 const CONFIG = {
   raker:      {nome:'Raker', sotto:'parete fuori piombo, spanciata o lesionata', img:{paratech:'img/ls_raker_it.png', airshore:'img/as_raker2.jpg'}, sis:['paratech','airshore']},
   finestra:   {nome:'Finestra / porta', sotto:'architrave o apertura lesionata', img:{paratech:'img/ls_finestra_it.png', airshore:'img/as_modelli.jpg'}, sis:['paratech','airshore']},
   verticale:  {nome:'Verticale', sotto:'solaio o trave che flette', img:{paratech:'img/ls_verticale_it.png', airshore:'img/as_modelli.jpg'}, sis:['paratech','airshore']},
   orizzontale:{nome:'Orizzontale', sotto:'due pareti affacciate vicine', img:{paratech:'img/ls_orizzontale_it.png', airshore:'img/as_modelli.jpg'}, sis:['paratech','airshore']},
+  trincea:    {nome:'Trincea / scavo', sotto:'pareti di uno scavo che possono franare', img:{paratech:'img/trincea.png', airshore:'img/trincea.png'}, schema:true, sis:['paratech','airshore']},
   colonna:    {nome:'Colonna', sotto:'carico pesante concentrato (3 puntelli uniti)', img:{airshore:'img/as_colonna.jpg'}, sis:['airshore']},
   tripode:    {nome:'Tripode puntello', sotto:'appoggio rapido temporaneo (spot shore)', img:{paratech:'img/ls_tripode_it.png', airshore:'img/as_tripode.jpg'}, sis:['paratech','airshore']},
   solaio:     {nome:'Solaio inclinato', sotto:'solaio crollato ma ancora collegato', img:{paratech:'img/ls_solaio_duro_it.png', airshore:'img/as_modelli.jpg'}, sis:['paratech','airshore']},
@@ -188,6 +198,7 @@ const DOMANDE = [
   {q:'Devi passare o lavorare sotto una porta o una finestra con architrave lesionato?', cfg:'finestra'},
   {q:'Un solaio o una trave flette o è fessurato e devi lavorare sotto?', cfg:'verticale'},
   {q:'Ci sono due pareti affacciate vicine (corridoio, vano, edifici accostati)?', cfg:'orizzontale'},
+  {q:'Devi entrare in uno scavo o in una trincea (persona sepolta, tubazione, pozzetto)?', cfg:'trincea'},
   {q:'Un carico pesante e concentrato da sostenere in un punto (solo Airshore)?', cfg:'colonna'},
   {q:'Serve un appoggio rapido e provvisorio in un punto, in attesa del sistema completo?', cfg:'tripode'},
   {q:'Un solaio è crollato in modo inclinato ma è ancora collegato alla struttura?', cfg:'solaio'},
@@ -239,6 +250,16 @@ const REGOLE = {
     ['Riferimento legno: interasse massimo 1,20 m (10×10) e 1,50 m (15×15); controventi a X 5×15 con 5 chiodi per estremità.', FONTE_SOG+', p. 3-28'],
     ['Pareti parallele spanciate: puntellamento a 3 puntelli senza passaggio.', FONTE_SOG+', p. 3-26'],
     ['Travi a muro piombate e parallele, fissate con chiodi; controventi solo se non bloccano l\'accesso.', 'Paratech PN 22-796195, 2-3.3'],
+  ],
+  trincea: [
+    ['Nessuno entra nello scavo finché le pareti non sono puntellate: i puntelli si mettono dall\'alto, dall\'esterno, dall\'alto verso il basso.', 'Buona pratica soccorso in trincea'],
+    ['Scavi oltre 1,50 m di profondità: pareti armate o con pendenza sicura. Vietato depositare materiale sul ciglio.', 'D.Lgs. 81/2008, artt. 119 e 120'],
+    ['Paratech: in trincea solo LockStroke e AcmeThread (le tabelle non valgono per i LongShore). Un puntello deve stare entro 0,60 m dal fondo e entro 0,60 m dal bordo. Coefficiente di sicurezza 4:1.', FONTE_TR],
+    ['Paratech: pressione di installazione 10,3 bar (150 psi) per terreno A e 13,8 bar (200 psi) per terreno B. Per il terreno C il manuale non la indica.', FONTE_TR],
+    ['Paratech: non usare i puntelli come scala nello scavo; scavi e trincee secondo OSHA 1926 Subpart P.', 'Paratech PN 22-796195, avvertenze'],
+    ['Airshore: in trincea pressione consigliata 10 bar con comando da 10 bar (negli edifici max 2,5 bar). Testine e basi fissate contro lo scivolamento; due spinotti.', 'Vetter AIRSHORE, manuale art. 9987019200'],
+    ['Airshore: il manuale non dà interassi né profondità massime per la trincea. L\'app mostra i valori Paratech solo come riferimento: decide il responsabile.', 'USAR-SHORE'],
+    ['In dubbio sul terreno scegli sempre il tipo peggiore (C). Terra di scavo ad almeno 0,60 m dal bordo; scala entro 7,5 m da chi lavora nello scavo.', 'OSHA 1926.651'],
   ],
   colonna: [
     ['Tutti i puntelli della colonna devono avere DUE spinotti di sicurezza.', 'Vetter AIRSHORE ed. 11/2014'],
@@ -298,6 +319,13 @@ const PASSI = {
       ['Ripeti e fissa','Altri puntelli all\'interasse calcolato; chioda le basi e stringi le ghiere.','img/ls_orizzontale_it.png'],
       ['Controventi','Se non blocca l\'accesso: nailing pad su un puntello sì e uno no e tavole in diagonale.','img/ls_orizzontale_it.png'],
     ],
+    trincea: [
+      ['Metti in sicurezza','Allontana mezzi e persone dal bordo, togli la terra dal ciglio, metti tavole o pannelli sul bordo per camminare.','img/trincea.png'],
+      ['Pannelli','Cala i pannelli (multistrato con tavoloni verticali) contro le due pareti, uno di fronte all\'altro.','img/trincea.png'],
+      ['Primo puntello in alto','Dall\'alto, con l\'attrezzo di posa: puntello a 0,60 m dal bordo, basi snodate sui tavoloni. Pressione: 10,3 bar terreno A, 13,8 bar terreno B.','img/trincea.png'],
+      ['Puntelli in basso','Poi verso il basso, all\'interasse verticale calcolato; l\'ultimo entro 0,60 m dal fondo. Blocca le ghiere.','img/trincea.png'],
+      ['Ripeti lungo lo scavo','Stessa colonna di puntelli all\'interasse orizzontale calcolato. Solo dopo si entra.','img/trincea.png'],
+    ],
     tripode: [
       ['Basi','Base incernierata 30 cm sul tubo di ciascuno dei 3 puntelli (se la ghiera finisce troppo in alto, montala sul pistone).','img/ls_tripode_it.png'],
       ['Testa','Preassembla piastra rigida 30 cm + adattatore + testa tripode.','img/ls_tripode_it.png'],
@@ -320,6 +348,13 @@ const PASSI = {
     ],
   },
   airshore: {
+    trincea: [
+      ['Metti in sicurezza','Allontana mezzi e persone dal bordo, togli la terra dal ciglio, tavole sul bordo per camminare.','img/trincea.png'],
+      ['Pannelli','Pannelli o tavoloni contro le due pareti, uno di fronte all\'altro.','img/trincea.png'],
+      ['Componi i puntelli','Puntello ART con al massimo una prolunga, testine fissate ai pannelli (chiodi o viti), due spinotti.','img/trincea.png'],
+      ['Posa dall\'alto','Primo puntello vicino al bordo, poi verso il basso. Comando da 10 bar: pressione consigliata 10 bar in trincea.','img/trincea.png'],
+      ['Ripeti e controlla','Altri puntelli lungo lo scavo all\'interasse deciso dal responsabile; spinotti inseriti. Solo dopo si entra.','img/trincea.png'],
+    ],
     _base: [
       ['Scegli e componi','Scegli puntello e lunghezza; monta testina, snodo e piastra di base. Fermi scattati, spinotto della piastra inserito. Al massimo una prolunga.','img/as_componenti.jpg'],
       ['Niente spinotti','In questa fase NESSUNO spinotto di sicurezza nel pistone o nel manicotto.','img/as_manicotto.jpg'],

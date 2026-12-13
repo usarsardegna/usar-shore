@@ -113,8 +113,8 @@ function esportaTAC() {
 const TIPICI = {
   paratech: [['raker', 'Una coppia di raker (H 3,00 m, 45°)', {H: 3, ang: 45, L: 2, fondo: 'duro'}], ['raker', 'Due coppie di raker (parete 6 m)', {H: 3, ang: 45, L: 6, fondo: 'duro'}],
     ['verticale', 'Verticale: 4 puntelli, H 2,70 m', {D: 2.7, L: 3, tT: 10, tB: 10, basi: 'snodata'}], ['finestra', 'Finestra / porta (luce 1,00 × 2,10 m)', {W: 1, D: 2.1, tT: 10, tB: 5, basi: 'snodata'}],
-    ['tripode', 'Tripode spot shore (H 2,50 m)', {H: 2.5}], ['solaio', 'Solaio inclinato (puntelli 1,00 e 2,20 m)', {L1: 1, L2: 2.2, dist: 1.5, fondo: 'duro'}]],
-  airshore: [['colonna', 'Colonna (H 3,00 m)', {H: 3}], ['tripode', 'Tripode (H 2,60 m)', {H: 2.6}], ['raker', 'Una coppia di raker (H 2,50 m)', {H: 2.5, ang: 45, L: 2}],
+    ['tripode', 'Tripode spot shore (H 2,50 m)', {H: 2.5}], ['trincea', 'Trincea 2,00 m × 1,00 m, tratto 2,40 m', {H: 2, D: 1, L: 2.4, suolo: 'C'}], ['solaio', 'Solaio inclinato (puntelli 1,00 e 2,20 m)', {L1: 1, L2: 2.2, dist: 1.5, fondo: 'duro'}]],
+  airshore: [['colonna', 'Colonna (H 3,00 m)', {H: 3}], ['tripode', 'Tripode (H 2,60 m)', {H: 2.6}], ['raker', 'Una coppia di raker (H 2,50 m)', {H: 2.5, ang: 45, L: 2}], ['trincea', 'Trincea 2,00 m × 1,00 m, tratto 2,40 m', {H: 2, D: 1, L: 2.4, suolo: 'C'}],
     ['verticale', 'Verticale: 3 puntelli, H 2,70 m', {D: 2.7, L: 2, tT: 10, tB: 10}]],
 };
 function fabbisogno(sis) {
