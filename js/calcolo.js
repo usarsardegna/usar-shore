@@ -200,6 +200,8 @@ function calcola(cfg, sis, v, inventario) {
     const sol = scegli(sis, L, gambe, inv, sis === 'paratech' ? {fam: ['long', 'acme']} : {});
     if (!sol) { ko('Nessuna combinazione copre ' + fmtM(L) + '.'); return R; }
     R.sol.push(sol); R.unita = 1; R.righe.push(['Gambe', gambe + ' × ' + descr(sol)]);
+    if (sis === 'paratech' && cfg === 'tripode' && sol.strut.fam === 'long') { const f = Math.max(6, Math.ceil(ft(L) - 0.001));
+      if (f <= 16) R.righe.push(['Portata tripode (4:1)', fmtKg(TRI_SPOT[f]) + ' · manuale kit tripode 22-796300']); else ko('Gambe oltre 4,88 m: fuori tabella tripode.'); }
     R.mat.sol(sol);
     if (sis === 'paratech') { if (cfg === 'tripode') R.mat.add('P-SPOT', 1).add('P-CONV', 1).add('P-RB12', 1).add('P-HB12', 3).add('P-CHAIN', 1); else R.mat.add('P-HB12', 2); }
     else { if (cfg === 'tripode') R.mat.add('A-TH', 1).add('A-C45', 6).add('A-BPB12', 3).add('A-CHAIN', 1); else R.mat.add('A-BIK', 2).add('A-BIP', 1); }

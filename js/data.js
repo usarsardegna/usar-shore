@@ -4,7 +4,7 @@
    tramite "Schede rapide AIRSHORE ART" USAR M Sardegna; USACE US&R Shoring Operations Guide ed. 5.0 (ott. 2021).
    Ideata e realizzata da Alessio Corvino. */
 'use strict';
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.3.1';
 
 /* ---------- SISTEMI ---------- */
 const SISTEMI = {
@@ -69,6 +69,11 @@ const PEZZI = [
   {id:'P-SPOT', sis:'paratech', tipo:'accessorio', nome:'Testa tripode (spot shore)', cod:'22-796300'},
   {id:'P-CONV', sis:'paratech', tipo:'accessorio', nome:'Adattatore (extension converter)', cod:'22-796035'},
   {id:'P-CHAIN', sis:'paratech', tipo:'accessorio', nome:'Catena 6 m Gr. 80', cod:'22-796165'},
+  {id:'P-TRIH', sis:'paratech', tipo:'accessorio', nome:'Testa tripode (kit tripode 22-796300)', cod:'22-796010'},
+  {id:'P-HB6A', sis:'paratech', tipo:'accessorio', nome:'Base incernierata 15 cm con anello (kit tripode)', cod:'22-796150'},
+  {id:'P-CH9', sis:'paratech', tipo:'accessorio', nome:'Catena 9,1 m con gancio (kit tripode)', cod:'22-796155'},
+  {id:'P-BIH', sis:'paratech', tipo:'accessorio', nome:'Testa bipode (kit bipode 22-796810)', cod:'22-796820'},
+  {id:'P-BIB', sis:'paratech', tipo:'accessorio', nome:'Base bipode incernierata con anello', cod:'22-796180E'},
   {id:'P-CTRL', sis:'paratech', tipo:'accessorio', nome:'Comando Dual Deadman G2', cod:'22-796103G2'},
   {id:'P-REG', sis:'paratech', tipo:'accessorio', nome:'Riduttore Strut/Airgun', cod:'22-895400G2'},
   {id:'P-LOAD', sis:'paratech', tipo:'accessorio', nome:'Indicatore di carico', cod:'22-796550'},
@@ -104,6 +109,7 @@ const PEZZI = [
   {id:'A-BIK', sis:'airshore', tipo:'accessorio', nome:'«KLEVIS BIPODE»', cod:'—', verifica:'da verificare'},
   {id:'A-BIP', sis:'airshore', tipo:'accessorio', nome:'«PIASTRA BIPODE»', cod:'—', verifica:'da verificare'},
   {id:'A-HEAD', sis:'airshore', tipo:'accessorio', nome:'Testine (U, V, piastra, punta…)', cod:'ART-CG/VB/FB…', verifica:'non in elenco'},
+  {id:'A-HPWIN', sis:'airshore', tipo:'accessorio', nome:'Kit verricello treppiede ART-HPWIN', cod:'7200 0056 00', verifica:'non in elenco'},
   {id:'A-CTRL', sis:'airshore', tipo:'accessorio', nome:'Comando 2,5 bar + tubo di riempimento', cod:'—', verifica:'non in elenco'},
 ];
 const P = Object.fromEntries(PEZZI.map(p => [p.id, p]));
@@ -162,6 +168,9 @@ const RAKER_TAB = {
   60: {11:[2.90,4500],12:[3.17,3400],13:[3.43,3000],14:[3.66,2500],15:[3.96,2000],16:[4.21,1600]},
 };
 
+// Tripode Paratech con LongShore (spot shore) – manuale kit tripode PN 22-796300, coeff. 4:1 (piedi → kg)
+const TRI_SPOT = {6:28141,7:28141,8:25583,9:20466,10:15350,11:12791,12:8954,13:8954,14:7675,15:5756,16:3837};
+
 /* ---------- TIPI DI PUNTELLAMENTO ---------- */
 const CONFIG = {
   raker:      {nome:'Raker', sotto:'parete fuori piombo, spanciata o lesionata', img:{paratech:'img/ls_raker_it.png', airshore:'img/as_raker2.jpg'}, sis:['paratech','airshore']},
@@ -169,8 +178,7 @@ const CONFIG = {
   verticale:  {nome:'Verticale', sotto:'solaio o trave che flette', img:{paratech:'img/ls_verticale_it.png', airshore:'img/as_modelli.jpg'}, sis:['paratech','airshore']},
   orizzontale:{nome:'Orizzontale', sotto:'due pareti affacciate vicine', img:{paratech:'img/ls_orizzontale_it.png', airshore:'img/as_modelli.jpg'}, sis:['paratech','airshore']},
   colonna:    {nome:'Colonna', sotto:'carico pesante concentrato (3 puntelli uniti)', img:{airshore:'img/as_colonna.jpg'}, sis:['airshore']},
-  bipode:     {nome:'Bipode', sotto:'appoggio rapido a 2 gambe', img:{airshore:'img/as_modelli.jpg', paratech:'img/ls_tripode_it.png'}, sis:['airshore','paratech'], daVerificare:true},
-  tripode:    {nome:'Tripode', sotto:'appoggio rapido temporaneo (spot shore)', img:{paratech:'img/ls_tripode_it.png', airshore:'img/as_tripode.jpg'}, sis:['paratech','airshore']},
+  tripode:    {nome:'Tripode puntello', sotto:'appoggio rapido temporaneo (spot shore)', img:{paratech:'img/ls_tripode_it.png', airshore:'img/as_tripode.jpg'}, sis:['paratech','airshore']},
   solaio:     {nome:'Solaio inclinato', sotto:'solaio crollato ma ancora collegato', img:{paratech:'img/ls_solaio_duro_it.png', airshore:'img/as_modelli.jpg'}, sis:['paratech','airshore']},
 };
 

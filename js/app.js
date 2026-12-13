@@ -32,19 +32,22 @@ function defaults(cfg) {
 function salvaV(cfg, k, x) { S.v[cfg] = Object.assign({}, S.v[cfg] || {}, {[k]: x}); LS.set('us_valori', S.v); }
 
 /* ---------- intestazione e navigazione ---------- */
+const MENU = [['home', '⌂', 'Home'], ['rilievo', '🔎', 'Rilievo'], ['registro', '📋', 'Registro'], ['inventario', '▦', 'Materiale'], ['schede', '📘', 'Schede'], ['info', 'ⓘ', 'Info']];
 function shell(body, nav = S.view) {
+  const btn = (cls) => MENU.map(([v, i, t]) => { const n = v === 'registro' && nav !== 'pin' ? daControllare().length : 0;
+    return `<button class="${nav === v ? 'on' : ''}" onclick="go('${v}')">${cls === 'bot' ? `<i>${i}${n ? `<b class="badge">${n}</b>` : ''}</i>${t}` : `${i} ${t}${n ? `<b class="badge">${n}</b>` : ''}`}</button>`; }).join('');
   $('#app').innerHTML = `
-  <header class="hdr"><img class="lg" src="img/logo_vvf.png" alt="VVF"><img class="lg" src="img/logo_usar.png" alt="USAR">
-   <div class="org">VIGILI DEL FUOCO<span>USAR M SARDEGNA</span></div>
-   <div class="app"><b>USAR-SHORE</b><small><i class="net ${navigator.onLine ? '' : 'off'}"></i>${navigator.onLine ? 'in linea' : 'senza rete'}${S.admin ? ' · AMMIN.' : ''}</small></div></header>
-  <main>${body}<div class="cred">Ideata e realizzata da Alessio Corvino · Immagini tratte dai manuali Paratech e Vetter</div></main>
-  <nav class="bot">${[['home', '⌂', 'Home'], ['rilievo', '🔎', 'Rilievo'], ['registro', '📋', 'Registro'], ['inventario', '▦', 'Materiale'], ['schede', '📘', 'Schede'], ['info', 'ⓘ', 'Info']]
-    .map(([v, i, t]) => { const n = v === 'registro' && nav !== 'pin' ? daControllare().length : 0; return `<button class="${nav === v ? 'on' : ''}" onclick="go('${v}')"><i>${i}${n ? `<b class="badge">${n}</b>` : ''}</i>${t}</button>`; }).join('')}</nav>`;
+  <header class="hdr"><div class="brand"><img src="img/logo_vvf.png" alt="VVF"><img src="img/logo_usar.png" alt="USAR"><img class="appic" src="icons/icon-192.png" alt="">
+   <div class="tit"><small>VIGILI DEL FUOCO / USAR M SARDEGNA</small><b>USAR-SHORE</b><span><i class="net ${navigator.onLine ? '' : 'off'}"></i>${navigator.onLine ? 'In linea' : 'Senza rete'} · ${SISTEMI[S.sis].nome}${S.admin ? ' · AMMINISTRATORE' : ''}</span></div></div>
+   ${nav === 'pin' ? '' : `<nav class="top">${btn('top')}</nav>`}</header>
+  <main class="v-${S.view}">${body}</main>
+  <footer class="pie">Ideata e realizzata da <b>Alessio Corvino</b> · v${APP_VERSION}<br>Strumento di supporto: non sostituisce lo Structures Specialist né le procedure CNVVF<br>Iniziativa non ufficiale USAR M Sardegna · Immagini dai manuali Paratech e Vetter · <a onclick="go('info')">Info e avvertenze</a></footer>
+  ${nav === 'pin' ? '' : `<nav class="bot">${btn('bot')}</nav>`}`;
   window.scrollTo(0, 0);
 }
 function go(v, extra) { S.view = v; if (extra) Object.assign(S, extra); render(); }
-function render() { ({home, rilievo, registro, config: configView, passi: passiView, inventario, schede, info, pin: pinView})[S.view](); }
-const AVVISO = `<div class="avviso"><b>⚠ Strumento di supporto.</b> Non sostituisce la valutazione dello Structures Specialist (StS) né le procedure CNVVF. Iniziativa non ufficiale.</div>`;
+function render() { ({home, rilievo, registro, sollevamento, config: configView, passi: passiView, inventario, schede, info, pin: pinView})[S.view](); }
+const AVVISO = '', AVVISO_INFO = `<div class="avviso"><b>⚠ Strumento di supporto.</b> Non sostituisce la valutazione dello Structures Specialist (StS) né le procedure CNVVF. Iniziativa non ufficiale.</div>`;
 
 /* ---------- PIN ---------- */
 let pinBuf = '', pinTarget = 'op';
@@ -73,15 +76,17 @@ function selSis() {
 function setSis(id) { S.sis = id; LS.set('us_sis', id); render(); }
 function home() {
   const dc = daControllare(), att = reg().filter(x => !x.smontato).length;
-  shell(`${dc.length ? `<button class="alert ko big" onclick="go('registro')">⚠ ${dc.length} puntellament${dc.length > 1 ? 'i' : 'o'} da controllare ora →</button>` : att ? `<button class="alert ok big" onclick="go('registro')">✔ ${att} puntellament${att > 1 ? 'i' : 'o'} in opera · controlli in regola →</button>` : ''}
-   ${AVVISO}<h2>1 · Con che materiale lavori?</h2>${selSis()}
-   <h2>2 · Che puntellamento ti serve?</h2>
-   <button class="btn sec small" onclick="go('rilievo')">🔎 Non sei sicuro? Rilevamento e aiuto alla scelta</button>
-   <div class="tiles">${Object.entries(CONFIG).map(([k, c]) => {
-      const ok = c.sis.includes(S.sis);
-      return `<button class="tile ${ok ? '' : 'no'}" onclick="${ok ? `apri('${k}')` : `toast('${c.nome}: solo con ${c.sis.map(x => SISTEMI[x].nome).join(', ')}')`}">
-        ${c.daVerificare ? '<span class="tag">da verificare</span>' : ''}<img src="${c.img[S.sis] || Object.values(c.img)[0]}" alt=""><b>${c.nome}</b><small>${ok ? c.sotto : 'solo ' + c.sis.map(x => SISTEMI[x].nome).join(', ')}</small></button>`;
-    }).join('')}</div>`);
+  const alert = dc.length ? `<button class="alert ko big" onclick="go('registro')">⚠ ${dc.length} puntellament${dc.length > 1 ? 'i' : 'o'} da controllare ora →</button>`
+    : att ? `<button class="alert ok big" onclick="go('registro')">✔ ${att} puntellament${att > 1 ? 'i' : 'o'} in opera · controlli in regola →</button>` : '';
+  const tiles = Object.entries(CONFIG).map(([k, c]) => { const ok = c.sis.includes(S.sis);
+    return `<button class="tile ${ok ? '' : 'no'}" onclick="${ok ? `apri('${k}')` : `toast('${c.nome}: solo con ${c.sis.map(x => SISTEMI[x].nome).join(', ')}')`}">
+      ${c.daVerificare ? '<span class="tag">da verificare</span>' : ''}<img src="${c.img[S.sis] || Object.values(c.img)[0]}" alt=""><b>${c.nome}</b><small>${ok ? c.sotto : 'solo ' + c.sis.map(x => SISTEMI[x].nome).join(', ')}</small></button>`; }).join('')
+    + `<button class="tile" onclick="go('sollevamento')"><span class="tag" style="background:#2f5fb3">non è puntellamento</span><img src="${S.sis === 'paratech' ? 'img/pt_tripode_uso.jpg' : 'img/as_tripode.jpg'}" alt=""><b>Sollevamento</b><small>tripode e bipode con verricello o paranco</small></button>`;
+  shell(`<div class="homegrid"><aside><img class="hero" src="icons/icon-512.png" alt="">${alert}
+     <h2>1 · Con che materiale lavori?</h2>${selSis()}
+     <button class="btn sec small" onclick="go('rilievo')">🔎 Non sei sicuro? Rilevamento e aiuto alla scelta</button>
+     <div class="nota">⚠ Strumento di supporto: non sostituisce lo Structures Specialist (StS) né le procedure CNVVF.</div></aside>
+   <section><h2>2 · Che puntellamento ti serve?</h2><div class="tiles">${tiles}</div></section></div>`);
 }
 function apri(cfg) { S.cfg = cfg; S.presi = {}; if (!CONFIG[cfg].sis.includes(S.sis)) S.sis = CONFIG[cfg].sis[0]; go('config'); }
 
@@ -141,12 +146,12 @@ function setV(k, x, rer) { const n = num(x); salvaV(S.cfg, k, ['basi', 'fondo'].
 
 function configView() {
   const c = CONFIG[S.cfg], v = vals(S.cfg);
-  shell(`${AVVISO}<h2>${c.nome} <span class="src">· ${c.sotto}</span></h2>
+  shell(`<div class="cfggrid"><div class="colL"><h2>${c.nome} <span class="src">· ${c.sotto}</span></h2>
    <div class="sis">${c.sis.map(id => `<button class="${S.sis === id ? 'on' : ''}" onclick="setSis('${id}')"><b>${SISTEMI[id].nome}</b><small>${SISTEMI[id].sede}</small></button>`).join('')}</div>
    <div class="card" style="margin-top:10px"><img class="fig" src="${c.img[S.sis]}" alt=""><div class="src" style="text-align:center">Immagine tratta dai manuali ${S.sis === 'paratech' ? 'Paratech' : 'Vetter Airshore'}</div></div>
    <div class="card"><h3>Misure reali</h3>${CAMPI[S.cfg].map(f => campo(S.cfg, f, v)).join('')}
-     ${['verticale', 'finestra'].includes(S.cfg) ? `<button class="btn sec small" onclick="stimaCarico()">⚖ Stima carico (orientativa)</button><div id="stima"></div>` : ''}</div>
-   <div id="ris"></div>`, 'home');
+     ${['verticale', 'finestra'].includes(S.cfg) ? `<button class="btn sec small" onclick="stimaCarico()">⚖ Stima carico (orientativa)</button><div id="stima"></div>` : ''}</div></div>
+   <div class="colR" id="ris"></div></div>`, 'home');
   aggiornaRis();
 }
 function stimaCarico() {
@@ -171,7 +176,7 @@ function aggiornaRis() {
   const reg = (REGOLE[S.cfg] || []);
   const nk = R.check.filter(c => c.l === 'ko').length, nw = R.check.filter(c => c.l === 'warn').length;
   const sem = nk ? ['ko', '✖ NON PRONTO', 'risolvi i punti in rosso (' + nk + ')'] : nw ? ['warn', '! MONTABILE CON ATTENZIONE', 'leggi i punti in arancio (' + nw + ')'] : ['ok', '✔ PRONTO DA MONTARE', 'materiale disponibile e limiti rispettati'];
-  $('#ris').innerHTML = `<div class="sem ${sem[0]}"><b>${sem[1]}</b><span>${sem[2]}</span></div>
+  $('#ris').innerHTML = `<div class="sem ${sem[0]}"><b>${sem[1]}</b><span>${sem[2]}</span><span style="opacity:.8;font-size:11.5px;margin-top:3px">Supporto: la decisione finale spetta allo StS</span></div>
    <div class="card res"><h3>Risultato</h3>${R.righe.map(([a, b]) => `<div class="r"><span>${a}</span><b>${esc(b)}</b></div>`).join('')}
      <div class="src" style="margin-top:6px">Lunghezze indicative tra le basi: regolare sempre in opera.</div></div>
    <div class="card"><h3>Verifiche</h3><ul class="chk">${R.check.map(c => `<li class="${c.l}">${esc(c.t)}</li>`).join('')}</ul></div>
@@ -338,6 +343,7 @@ function schede() {
   shell(`<h2>Schede rapide</h2>
    <a class="btn" href="schede/USAR-SHORE_Schede_rapide_Paratech_v2.pdf" target="_blank">📘 Schede rapide Paratech v2 (Cagliari)</a>
    <a class="btn blu" href="schede/Schede_rapide_puntelli_Airshore_ART.pdf" target="_blank">📘 Schede rapide Airshore ART (Sassari)</a>
+   <a class="btn sec" href="schede/USAR-SHORE_Schede_sollevamento.pdf" target="_blank">📘 Scheda sollevamento: tripode e bipode</a>
    <h2>Regole generali</h2><div class="card">${REGOLE.generali.map(([t, f]) => `<div class="regola">${esc(t)}<small>Fonte: ${esc(f)}</small></div>`).join('')}</div>
    ${Object.entries(CONFIG).map(([k, c]) => `<details class="card"><summary><b>${c.nome}</b></summary>${(REGOLE[k] || []).map(([t, f]) => `<div class="regola">${esc(t)}<small>Fonte: ${esc(f)}</small></div>`).join('')}</details>`).join('')}
    <div class="src">Fonti: ${esc(FONTE_SOG)}; ${esc(SISTEMI.paratech.fonte)}; ${esc(SISTEMI.airshore.fonte)}. Traduzione e sintesi ad uso interno addestrativo.</div>`, 'schede');
@@ -345,7 +351,7 @@ function schede() {
 
 /* ---------- INFO E AMMINISTRAZIONE ---------- */
 function info() {
-  shell(`<h2>Informazioni</h2>${AVVISO}
+  shell(`<h2>Informazioni</h2>${AVVISO_INFO}
    <div class="card"><b>USAR-SHORE</b> · versione ${APP_VERSION}<br>App puntelli del Team USAR M Sardegna: Paratech (Comando di Cagliari) e Airshore ART (sede di Sassari).<br><br>
     <b>Ideata e realizzata da VE Alessio Corvino – Comando VVF Cagliari</b><br><span class="src">Immagini tratte dai manuali Paratech e Vetter. Regole da USACE US&R Shoring Operations Guide ed. 5.0 (ott. 2021).</span></div>
    <details class="card"><summary><b>Diritti e marchi</b></summary>${DIRITTI.map(t => `<div class="regola">${esc(t)}</div>`).join('')}</details>

@@ -1,15 +1,17 @@
 /* USAR-SHORE · funzionamento senza rete. Ideata e realizzata da Alessio Corvino */
-const CACHE = 'usar-shore-v1.1.0';
+const CACHE = 'usar-shore-v1.3.1';
 const FILES = [
  "./",
  "index.html",
  "manifest.webmanifest",
  "config.json",
  "css/app.css",
+ "css/tema.css",
  "js/data.js",
  "js/calcolo.js",
- "js/app.js",
  "js/registro.js",
+ "js/sollevamento.js",
+ "js/app.js",
  "img/as_colonna.jpg",
  "img/as_componenti.jpg",
  "img/as_manicotto.jpg",
@@ -34,13 +36,24 @@ const FILES = [
  "img/ls_solaio_terra_it.png",
  "img/ls_tripode_it.png",
  "img/ls_verticale_it.png",
+ "img/pt_bipode_kit.jpg",
+ "img/pt_bipode_uso.jpg",
+ "img/pt_tripode_appoggio.jpg",
+ "img/pt_tripode_basi.jpg",
+ "img/pt_tripode_componenti.jpg",
+ "img/pt_tripode_kit.png",
+ "img/pt_tripode_kitfoto.jpg",
+ "img/pt_tripode_noncons.jpg",
+ "img/pt_tripode_sollevamento.jpg",
+ "img/pt_tripode_uso.jpg",
  "img/supporter_x2.jpg",
  "icons/apple-touch-icon.png",
  "icons/icon-192.png",
  "icons/icon-512-maskable.png",
  "icons/icon-512.png",
  "schede/Schede_rapide_puntelli_Airshore_ART.pdf",
- "schede/USAR-SHORE_Schede_rapide_Paratech_v2.pdf"
+ "schede/USAR-SHORE_Schede_rapide_Paratech_v2.pdf",
+ "schede/USAR-SHORE_Schede_sollevamento.pdf"
 ];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(f).catch(() => null))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x))))); self.clients.claim(); });

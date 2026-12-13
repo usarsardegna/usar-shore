@@ -1,0 +1,97 @@
+/* USAR-SHORE · tema scuro come le altre app USAR (USAR-VITA) e impaginazione per dispositivo.
+   Ideata e realizzata da Alessio Corvino */
+:root{--bg:#141113;--card:#201c1f;--card2:#2b2629;--linea:#3a3337;--txt:#f3eeef;--mut:#b8adb1;--rosso:#c8102e;--banda:#8c1022;--giallo:#f5c400;--blu:#4f8ef0;--ok:#22a447;--warn:#e09a00;--ko:#e5484d}
+html,body{background:var(--bg);color:var(--txt)}
+a{color:#ffd54a}
+/* striscia avviso + testata */
+.strip{position:sticky;top:0;z-index:41;background:var(--giallo);color:#1b1400;text-align:center;font-size:13px;font-weight:600;padding:5px 10px;line-height:1.25}
+.strip b{font-weight:900}
+.hdr{position:sticky;top:0;z-index:40;background:var(--banda);border:0;padding:10px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 2px 8px #0006}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.brand img{width:44px;height:44px;object-fit:contain}.brand img.appic{width:58px;height:58px}
+.tit{line-height:1.1;min-width:0}.tit small{display:block;font-size:12.5px;color:#fff;opacity:.95;white-space:nowrap}
+.tit b{display:block;font-size:26px;font-weight:900;color:#fff;letter-spacing:.5px}
+.tit span{display:block;font-size:12.5px;color:#fff;font-weight:700;opacity:.92}
+.net{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ddc6f;margin-right:4px}.net.off{background:#aaa}
+nav.top{margin-left:auto;display:none;gap:6px}
+nav.top button{background:transparent;color:#fff;border:2px solid #ffffff55;border-radius:10px;padding:9px 14px;font-weight:800;font-size:15px;cursor:pointer;position:relative}
+nav.top button.on{background:#fff;color:var(--banda);border-color:#fff}
+nav.top button:hover{border-color:#fff}
+nav.top .badge{position:absolute;top:-7px;right:-7px;margin:0}
+main{max-width:1320px;padding:14px 14px 96px}
+footer.pie{text-align:center;color:var(--mut);font-size:12.5px;padding:14px 10px 90px;border-top:1px solid var(--linea);line-height:1.7}
+footer.pie b{color:#fff}footer.pie a{cursor:pointer;text-decoration:underline}
+.cred{display:none}
+/* superfici */
+.card,.tile,.sis button,.pad button{background:var(--card);color:var(--txt);box-shadow:0 1px 0 #ffffff0d inset,0 2px 8px #0005}
+h2{color:#fff}h3{color:#ff8a96}
+.src,.fld label small,.tile small,.inv .r small,.regola small,.mat .stato{color:var(--mut)}
+.sis button b{color:#fff}.sis button small{color:var(--mut)}
+.sis button.on{border-color:var(--rosso);background:#3a1820}
+.tile img,.fig,.steps .img,.card img.fig{background:#fff;border-radius:9px;padding:4px}
+.tile b{color:#fff}.tile.no{opacity:.35}
+.fld{border-color:var(--linea)}.fld label{color:var(--txt)}
+.fld input[type=text],.fld input[type=number],.fld input[type=date],.fld select,.full input,.full textarea,.full select,.inv input{background:var(--card2);color:#fff;border-color:#4a4247}
+.fld.full label{color:var(--mut)}
+input::placeholder,textarea::placeholder{color:#8f8589}
+.seg button{background:var(--card2);color:var(--txt)}.seg button.on{background:var(--rosso);color:#fff}
+.btn.sec{background:transparent;color:#fff;border:2px solid #6d6267}
+.btn.blu{background:#2f5fb3}.btn.verde{background:#0f8f3c}
+.res .r{border-color:var(--linea)}.res .r span{color:var(--mut)}
+.chk .ok{background:#17351f}.chk .warn{background:#3a2c0c}.chk .ko{background:#3d1517}
+.chk .ok:before{color:#4fd37a}.chk .warn:before{color:#ffb84d}.chk .ko:before{color:#ff6b6f}
+.mat td,.inv .r,.regola,.domanda{border-color:var(--linea)}
+.mat tr.manca td{color:#ff7b7f}.mat tr.ver td{color:#ffb84d}
+.avviso{background:#3a2f06;border-color:#a88600;color:#ffe9a6}.avviso b{color:#ffd54a}
+.alert.ko{background:#3d1517;color:#ff8a8d;border-color:#e5484d}.alert.ok{background:#17351f;color:#6fe397;border-color:#2b7a45}
+.pill{background:#2b3a55;color:#bcd4ff}
+nav.bot{background:#1b1719;border-color:var(--linea)}nav.bot button{color:#a99ea2}nav.bot button.on{color:#ff6b7c}
+.pin .dots2 i{border-color:#fff}.pin .dots2 i.f{background:#fff}
+.dots i{background:#555}
+.toast{background:#fff;color:#111}
+details summary{color:#fff}
+/* sollevamento */
+.soll svg{width:100%;height:auto;background:#fff;border-radius:10px}.soll .fig{width:100%;height:230px;object-fit:contain}
+.tag2{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:8px;background:#2f5fb3;color:#fff;margin-left:6px;vertical-align:middle}
+
+/* ---------- TABLET (verticale) ---------- */
+@media (min-width:641px){ .tiles{grid-template-columns:repeat(3,1fr)} .tile img{height:110px} }
+
+/* ---------- PC e tablet orizzontale: menu in alto, niente scorrimento in Home ---------- */
+@media (min-width:1000px){
+  nav.top{display:flex} nav.bot{display:none}
+  main{padding:14px 22px 16px} footer.pie{padding-bottom:14px}
+  .homegrid{display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:start}
+  .homegrid aside{display:flex;flex-direction:column;gap:10px}
+  .homegrid aside .hero{width:100%;max-width:250px;margin:0 auto;display:block;filter:drop-shadow(0 6px 18px #000a)}
+  .homegrid aside .sis{grid-template-columns:1fr}
+  .homegrid h2{margin:4px 0 8px}
+  .tiles{grid-template-columns:repeat(4,1fr);gap:12px}
+  /* altezza immagini calcolata sullo schermo: 2 righe di tessere senza scorrere */
+  .tile img{height:clamp(70px,calc((100vh - 330px)/2 - 78px),170px)}
+  .tile{padding:10px} .tile b{font-size:16px}
+  .cfggrid{display:grid;grid-template-columns:minmax(380px,1fr) minmax(420px,1.15fr);gap:18px;align-items:start}
+  .cfggrid .colR{position:sticky;top:104px;max-height:calc(100vh - 124px);overflow:auto;padding-right:4px}
+  .cfggrid .fig{max-height:clamp(160px,calc(100vh - 640px),320px)}
+  .duecol{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .steps{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;align-items:start}
+  .steps .img{height:calc(100vh - 300px);max-height:560px}
+}
+@media (min-width:1000px){ .soll svg{max-height:230px} }
+@media (min-width:1000px) and (max-height:700px){ footer.pie{padding:6px;line-height:1.35;font-size:11.5px} main{padding-top:10px} .homegrid h2{margin:2px 0 6px} .brand img.appic{width:46px;height:46px} .tit b{font-size:22px} .homegrid aside .hero{max-width:150px} }
+
+/* ---------- TELEFONO ---------- */
+@media (max-width:999px){ .homegrid aside .hero{display:none} }
+@media (max-width:640px){
+  .hdr{padding:8px 10px;gap:8px}.brand{gap:6px}.brand img{width:32px;height:32px}.brand img.appic{width:42px;height:42px}
+  .tit b{font-size:20px}.tit small{font-size:10.5px}.tit span{font-size:11px}
+  .strip{font-size:11.5px}
+  .homegrid aside .hero{display:none}
+}
+
+/* ---------- STAMPA ---------- */
+@media print{ .strip,.hdr,footer.pie,nav.top,nav.bot{display:none!important} body{background:#fff;color:#000} }
+
+.nota{font-size:12.5px;color:#ffd54a;border-left:3px solid #f5c400;padding:4px 8px;background:#2a2307;border-radius:4px}
+.thumbs{display:flex;gap:6px;margin-top:6px;overflow:auto}.thumbs img{width:64px;height:52px;object-fit:contain;background:#fff;border-radius:6px;border:2px solid transparent;cursor:pointer;flex:none}.thumbs img.on{border-color:var(--rosso)}
+.card2{background:var(--card2);border-radius:10px}
