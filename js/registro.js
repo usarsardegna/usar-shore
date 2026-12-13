@@ -11,7 +11,7 @@ const DIRITTI = [
   'Ideazione, testi, calcoli e realizzazione dell\'app: © 2026 VE Alessio Corvino – Comando VVF Cagliari.',
 ];
 const reg = () => LS.get('us_reg', []);
-const salvaReg = r => { try { localStorage.setItem('us_reg', JSON.stringify(r)); return true; } catch (e) { toast('Memoria piena: togli qualche foto o chiudi i puntellamenti smontati'); return false; } };
+const salvaReg = r => { try { const vecchi = Object.fromEntries(reg().map(x => [x.id, JSON.stringify(x)])); localStorage.setItem('us_reg', JSON.stringify(r)); r.forEach(x => { if (vecchi[x.id] !== JSON.stringify(x)) tacAccoda(x); }); tacInvia(); return true; } catch (e) { toast('Memoria piena: togli qualche foto o chiudi i puntellamenti smontati'); return false; } };
 const oreDa = t => (Date.now() - t) / 3600000;
 function scadenza(x) { const ult = Math.max(x.creato, ...x.controlli.map(c => c.t)); const ev = x.evento && x.evento > ult; return {ult, scaduto: ev || oreDa(ult) >= ORE_CONTROLLO, ev, mancano: ORE_CONTROLLO - oreDa(ult)}; }
 const daControllare = () => reg().filter(x => !x.smontato && scadenza(x).scaduto);
@@ -67,6 +67,7 @@ function registro() {
       <div class="row"><button class="btn sec small" onclick="riapri('${x.id}')">↺ Riapri</button><button class="btn sec small" onclick="stampaReg(['${x.id}'])">🖨 Stampa</button>${x.smontato ? `<button class="btn sec small" onclick="eliminaReg('${x.id}')">🗑</button>` : `<button class="btn sec small" onclick="smonta('${x.id}')">⏏ Smontato</button>`}</div></div>`; };
   shell(`<h2>Registro puntellamenti</h2>
    <div class="avviso">Ispeziona ogni puntellamento <b>ogni ${ORE_CONTROLLO} ore</b> e <b>dopo ogni scossa</b>, vento forte o variazione di carico <span class="src">(USACE SOG p. 2-5)</span>. Il registro resta su questo telefono.</div>
+   <div class="card" style="padding:8px 12px"><div id="tacStato">${tacStatoHtml()}</div>${tacUrl() && tacCodice() ? '<button class="btn sec small" style="margin-top:6px" onclick="reg().forEach(x=>tacAccoda(x));tacInvia(true)">🗺 Invia ora a USAR-TAC</button>' : ''}</div>
    ${att.length ? att.map(card).join('') : '<div class="card src" style="text-align:center">Nessun puntellamento in opera. Dopo il calcolo tocca «💾 Salva nel registro».</div>'}
    ${att.length ? `<div class="row"><button class="btn blu small" onclick="stampaReg(reg().filter(x=>!x.smontato).map(x=>x.id))">🖨 Stampa registro</button><button class="btn sec small" onclick="esportaTAC()">⬇ File per USAR-TAC</button></div>` : ''}
    ${chi.length ? `<details class="card"><summary><b>Smontati (${chi.length})</b></summary>${chi.map(card).join('')}</details>` : ''}`, 'registro');
@@ -154,3 +155,42 @@ function ingombroDef(cfg, sis) { const g = ingombri();
   if (sis === 'airshore') return cfg === 'colonna' ? g.air_colonna : (cfg === 'tripode' || cfg === 'bipode') ? g.air_tripode : g.air_testa;
   return (cfg === 'tripode' || cfg === 'bipode') ? g.pt_tripode : null; }
 const ingombroMisurato = () => !!(CFG.ingombri && CFG.ingombri.misurato);
+
+/* ---------- invio automatico a USAR-TAC ----------
+   indirizzo: config.json (tacUrl) · codice = PIN operatore digitato all'ingresso (resta solo sul dispositivo, mai su GitHub) */
+const tacCodice = () => LS.get('us_op_pin', '');
+const tacUrl = () => (LS.get('us_cfg', {}).tacUrl || CFG.tacUrl || '').trim();
+function tacRecord(x) {
+  const sc = scadenza(x), c = x.controlli[0];
+  return {id: x.id, aggiornato: new Date().toISOString(), sistema: SISTEMI[x.sis].nome, tipo: CONFIG[x.cfg].nome, struttura: x.struttura || '', lato: x.lato || '', piano: x.piano || '', punto: x.punto || '',
+    lat: x.gps ? x.gps.lat : '', lon: x.gps ? x.gps.lon : '', precisione: x.gps ? x.gps.acc : '', montato: new Date(x.creato).toISOString(),
+    ultimoControllo: c ? new Date(c.t).toISOString() : '', esito: c ? (c.ok ? 'OK' : 'PROBLEMI') : '', daControllare: !x.smontato && sc.scaduto, smontato: !!x.smontato,
+    riepilogo: x.righe.map(r => r.join(': ')).join(' · ')};
+}
+function tacAccoda(x) { const q = LS.get('us_tac_coda', {}); q[x.id] = tacRecord(x); LS.set('us_tac_coda', q); const st = LS.get('us_tac_stato', {}); st[x.id] = !x.smontato && scadenza(x).scaduto; LS.set('us_tac_stato', st); }
+function tacControlla() { // i controlli scaduti cambiano stato col tempo: rimanda chi è cambiato
+  const st = LS.get('us_tac_stato', {}); reg().forEach(x => { const d = !x.smontato && scadenza(x).scaduto; if (st[x.id] !== undefined && st[x.id] !== d) tacAccoda(x); }); tacInvia(); }
+let tacInCorso = false;
+async function tacInvia(manuale) {
+  const url = tacUrl(), cod = tacCodice(), q = LS.get('us_tac_coda', {}), L = Object.values(q);
+  if (!url || !cod) { if (manuale) toast(!url ? 'Indirizzo USAR-TAC non impostato' : 'Codice USAR-TAC non presente su questo dispositivo'); return; }
+  if (!L.length) { if (manuale) toast('Nessun puntellamento da inviare'); return; }
+  if (!navigator.onLine || tacInCorso) return; tacInCorso = true;
+  try {
+    const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({action: 'puntellamento', codice: cod, puntellamenti: L})});
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.err || 'errore');
+    const q2 = LS.get('us_tac_coda', {});
+    (j.esiti || []).forEach(e => { if (e.ok && q2[e.id] && q2[e.id].aggiornato === (q[e.id] || {}).aggiornato) delete q2[e.id]; });
+    LS.set('us_tac_coda', q2); LS.set('us_tac_ultimo', Date.now());
+    if (manuale) toast('Inviati a USAR-TAC: ' + (j.salvati != null ? j.salvati : L.length));
+  } catch (e) { LS.set('us_tac_errore', String(e.message || e)); if (manuale) toast('Invio a USAR-TAC non riuscito: ' + (e.message || e)); }
+  tacInCorso = false; if (S.view === 'registro') { const b = document.getElementById('tacStato'); if (b) b.innerHTML = tacStatoHtml(); }
+}
+function tacStatoHtml() {
+  if (!tacUrl() || !tacCodice()) return '<span class="src">Mappa USAR-TAC: non collegata su questo dispositivo (entra con il PIN operatore).</span>';
+  const n = Object.keys(LS.get('us_tac_coda', {})).length, u = LS.get('us_tac_ultimo', 0);
+  return (n ? `<b style="color:var(--warn,#ffb84d)">⏳ ${n} da inviare a USAR-TAC</b> (partono appena c'è rete)` : '<b style="color:#4fd37a">✔ Mappa USAR-TAC aggiornata</b>') + (u ? ` <span class="src">· ultimo invio ${new Date(u).toLocaleString('it-IT')}</span>` : '');
+}
+window.addEventListener('online', () => tacInvia());
+setInterval(() => tacControlla(), 10 * 60 * 1000);

@@ -1,5 +1,6 @@
 {
   "elencoUrl": "",
   "pinOperatore": "a43a24ca8d3f4caeac4389f0537a26474f28c6749bdfb8e4ea1782d0b5273cf5",
-  "pinAmministratore": "0dbbdde7ebd017743f90cb94fb50da813d6b7cf8499c3ea18746f6fc7142b3fd"
+  "pinAmministratore": "0dbbdde7ebd017743f90cb94fb50da813d6b7cf8499c3ea18746f6fc7142b3fd",
+  "tacUrl": "https://script.google.com/macros/s/AKfycbwNqNMdwSlh5QowlfHBNAHonHe3y4mC5jnaNet8vSaLsmoaM1wVv2kfipE4IXh_LORY/exec"
 }

@@ -17,7 +17,7 @@ function toast(t) { document.querySelectorAll('.toast').forEach(x => x.remove())
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('usar-shore|' + t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 
 /* ---------- configurazione (config.json nel repository + impostazioni locali) ---------- */
-let CFG = {elencoUrl: '', elencoFoglio: '', ingombri: null, pinOperatore: '', pinAmministratore: ''};
+let CFG = {elencoUrl: '', elencoFoglio: '', ingombri: null, pinOperatore: '', pinAmministratore: '', tacUrl: ''};
 async function caricaConfig() {
   try { const r = await fetch('config.json', {cache: 'no-cache'}); if (r.ok) Object.assign(CFG, await r.json()); } catch (e) {}
   Object.assign(CFG, LS.get('us_cfg', {}));
@@ -66,11 +66,13 @@ function pinView() {
    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 'C', 0, '⌫'].map(k => `<button onclick="pinKey('${k}')">${k}</button>`).join('')}</div>
    ${pinTarget === 'admin' ? '<button class="btn sec" onclick="go(\'info\')">Annulla</button>' : ''}</div>`, '');
 }
+document.addEventListener('keydown', e => { if (S.view !== 'pin' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[0-9]$/.test(e.key)) { e.preventDefault(); pinKey(e.key); } else if (e.key === 'Backspace') { e.preventDefault(); pinKey('⌫'); } else if (e.key === 'Escape' || e.key === 'Delete') { e.preventDefault(); pinKey('C'); } });
 async function pinKey(k) {
   if (k === 'C') pinBuf = ''; else if (k === '⌫') pinBuf = pinBuf.slice(0, -1); else if (pinBuf.length < 4) pinBuf += k;
   if (pinBuf.length === 4) {
-    const h = await sha(pinBuf); pinBuf = '';
-    if (pinTarget === 'op' && (h === CFG.pinOperatore || h === CFG.pinAmministratore)) { LS.set('us_op_ok', CFG.pinOperatore); if (h === CFG.pinAmministratore) S.admin = true; if (navigator.onLine) setTimeout(() => sincronizza(true), 500); return go('home'); }
+    const pinCorr = pinBuf, h = await sha(pinBuf); pinBuf = '';
+    if (pinTarget === 'op' && (h === CFG.pinOperatore || h === CFG.pinAmministratore)) { LS.set('us_op_ok', CFG.pinOperatore); if (h === CFG.pinOperatore) { LS.set('us_op_pin', pinCorr); reg().forEach(x => tacAccoda(x)); setTimeout(() => tacInvia(), 1500); } if (h === CFG.pinAmministratore) S.admin = true; if (navigator.onLine) setTimeout(() => sincronizza(true), 500); return go('home'); }
     if (pinTarget === 'admin' && h === CFG.pinAmministratore) { S.admin = true; toast('Accesso amministratore attivo'); return go('info'); }
     pinView(); $('#perr').textContent = 'PIN errato'; return;
   }
@@ -377,6 +379,10 @@ function info() {
    ${S.admin ? `<div class="card"><h3>Impostazioni amministratore</h3>
      <div class="full"><label>Foglio APP_ELENCO: ID del foglio Google o indirizzo CSV<small class="src"> (vuoto = foglio della Logistica predefinito)</small><input type="text" id="eurl" value="${esc(CFG.elencoUrl)}" placeholder="${ELENCO_ID}"></label></div>
      <button class="btn small" onclick="salvaUrl()">Salva indirizzo</button>
+     <h3 style="margin-top:12px">Mappa USAR-TAC</h3><div class="src">Indirizzo dell'app web di USAR-TAC (va in config.json) e codice di controllo (resta solo su questo dispositivo, mai su GitHub). Ai colleghi il codice arriva dal link della tessera nella suite.</div>
+     <div class="full"><label>Indirizzo app web USAR-TAC<input type="text" id="tacu" value="${esc(tacUrl())}" placeholder="https://script.google.com/macros/s/…/exec"></label></div>
+     <div class="src">Codice per USAR-TAC = <b>PIN operatore</b> (lo stesso che si digita all'ingresso). Se cambi il PIN operatore, cambialo anche in USAR-TAC.</div>
+     <button class="btn small" onclick="salvaTac()">Salva e prova invio</button>
      <h3 style="margin-top:12px">Ingombri misurati (cm)</h3><div class="src">Misura in magazzino e inserisci: l'app li usa al posto delle stime.</div>
      ${[['air_testa', 'Airshore: testina + snodo/piastra (totale 2 estremità)'], ['air_colonna', 'Airshore colonna: 2 piastre TH + snodi'], ['air_tripode', 'Airshore tripode: testa + basi'], ['pt_tripode', 'Paratech tripode: testa + adattatore + basi']]
        .map(([k, t]) => `<div class="fld"><label>${t}</label><input type="text" inputmode="decimal" id="ing_${k}" value="${ingombri()[k]}"></div>`).join('')}
@@ -387,19 +393,21 @@ function info() {
      <button class="btn sec small" onclick="esporta()">⬇ Scarica config.json (da caricare su GitHub per tutti i telefoni)</button>
      <button class="btn sec small" onclick="S.admin=false;go('info')">Esci da amministratore</button></div>`
     : `<button class="btn sec" onclick="pinTarget='admin';go('pin')">🔐 Accesso amministratore</button>`}
-   <button class="btn sec small" onclick="if(confirm('Bloccare l\\'app su questo dispositivo?')){localStorage.removeItem('us_op_ok');location.reload()}">Blocca l'app (richiede di nuovo il PIN)</button>`, 'info');
+   ${CFG.pinOperatore ? `<button class="btn sec small" onclick="if(confirm('Bloccare l\\'app su questo dispositivo?')){localStorage.removeItem('us_op_ok');localStorage.removeItem('us_op_pin');location.reload()}">Blocca l'app (richiede di nuovo il PIN)</button>` : ''}`, 'info');
 }
 function salvaIngombri() { const g = {misurato: true}; Object.keys(INGOMBRI_STD).forEach(k => { const n = num($('#ing_' + k).value); if (n != null) g[k] = n; });
   CFG.ingombri = g; const l = LS.get('us_cfg', {}); l.ingombri = g; LS.set('us_cfg', l); toast('Ingombri salvati: scarica config.json per tutti'); }
+function salvaTac() { const l = LS.get('us_cfg', {}); l.tacUrl = CFG.tacUrl = $('#tacu').value.trim(); LS.set('us_cfg', l);
+  reg().forEach(x => tacAccoda(x)); toast('Salvato: invio dei puntellamenti in corso'); tacInvia(true); }
 function salvaUrl() { CFG.elencoUrl = $('#eurl').value.trim(); const l = LS.get('us_cfg', {}); l.elencoUrl = CFG.elencoUrl; LS.set('us_cfg', l); toast('Indirizzo salvato'); }
 async function cambiaPin() {
   const a = $('#np1').value.trim(), b = $('#np2').value.trim(), l = LS.get('us_cfg', {});
-  if (a) { if (!/^\d{4}$/.test(a)) return toast('PIN di 4 cifre'); CFG.pinOperatore = l.pinOperatore = await sha(a); LS.set('us_op_ok', CFG.pinOperatore); }
+  if (a) { if (!/^\d{4}$/.test(a)) return toast('PIN di 4 cifre'); CFG.pinOperatore = l.pinOperatore = await sha(a); LS.set('us_op_ok', CFG.pinOperatore); LS.set('us_op_pin', a); }
   if (b) { if (!/^\d{4}$/.test(b)) return toast('PIN di 4 cifre'); CFG.pinAmministratore = l.pinAmministratore = await sha(b); }
   LS.set('us_cfg', l); toast('PIN aggiornati su questo dispositivo: scarica config.json per tutti');
 }
 function esporta() {
-  const b = new Blob([JSON.stringify({elencoUrl: CFG.elencoUrl, elencoFoglio: CFG.elencoFoglio, ingombri: CFG.ingombri || null, pinOperatore: CFG.pinOperatore, pinAmministratore: CFG.pinAmministratore}, null, 2)], {type: 'application/json'});
+  const b = new Blob([JSON.stringify({elencoUrl: CFG.elencoUrl, elencoFoglio: CFG.elencoFoglio, ingombri: CFG.ingombri || null, tacUrl: tacUrl(), pinOperatore: CFG.pinOperatore, pinAmministratore: CFG.pinAmministratore}, null, 2)], {type: 'application/json'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'config.json'; a.click();
 }
 
@@ -415,9 +423,12 @@ window.addEventListener('online', render); window.addEventListener('offline', re
   }
   const p = new URLSearchParams(location.search);
   if (p.get('sis') && SISTEMI[p.get('sis')]) S.sis = p.get('sis');
-  if (p.get('da') === 'suite' && CFG.pinOperatore) { LS.set('us_op_ok', CFG.pinOperatore); p.delete('da'); history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '')); }
-  if (LS.get('us_op_ok', '') !== CFG.pinOperatore || !CFG.pinOperatore) { pinTarget = 'op'; S.view = 'pin'; }
+  if (location.hash.length > 1) { const h = new URLSearchParams(location.hash.slice(1)); if (h.get('tacurl')) { const l = LS.get('us_cfg', {}); l.tacUrl = h.get('tacurl').trim(); LS.set('us_cfg', l); } history.replaceState(null, '', location.pathname + location.search); }
+  localStorage.removeItem('us_tac_codice');
+  if (p.get('da')) { p.delete('da'); history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '')); }
+  if (CFG.pinOperatore && (LS.get('us_op_ok', '') !== CFG.pinOperatore || !LS.get('us_op_pin', '') || await sha(LS.get('us_op_pin', '')) !== CFG.pinOperatore)) { pinTarget = 'op'; S.view = 'pin'; }
   if (S.view !== 'pin' && p.get('tipo') && CONFIG[p.get('tipo')]) return apri(p.get('tipo'));
   render();
   if (navigator.onLine && S.view !== 'pin') setTimeout(() => sincronizza(true), 800);
+  setTimeout(() => tacControlla(), 1500);
 })();
