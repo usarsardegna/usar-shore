@@ -12,6 +12,7 @@ async function forzaAggiornamento() {
     if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) {}
   location.replace(location.pathname + '?v=' + Date.now());
 }
+const fonteImg = src => /\/cn_/.test(src) ? 'dal Manuale formazione USAR Medium CNVVF' : /\/(pt_|ls_|foto_)/.test(src) ? 'dai manuali Paratech' : 'dai manuali Vetter Airshore';
 function toast(t) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('usar-shore|' + t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 
@@ -44,7 +45,7 @@ function shell(body, nav = S.view) {
   const btn = (cls) => MENU.map(([v, i, t]) => { const n = v === 'registro' && nav !== 'pin' ? daControllare().length : 0;
     return `<button class="${nav === v ? 'on' : ''}" onclick="go('${v}')">${cls === 'bot' ? `<i>${i}${n ? `<b class="badge">${n}</b>` : ''}</i>${t}` : `${i} ${t}${n ? `<b class="badge">${n}</b>` : ''}`}</button>`; }).join('');
   $('#app').innerHTML = `
-  <header class="hdr"><div class="brand"><img src="img/logo_vvf.png" alt="VVF"><img src="img/logo_usar.png" alt="USAR"><img class="appic" src="icons/icon-192.png" alt="">
+  <header class="hdr"><div class="brand"><img src="img/logo_vvf.png" alt="VVF"><img src="img/logo_usar.png" alt="USAR"><img class="appic" src="icons/icon-192.png" alt="" oncontextmenu="return false" onpointerdown="window._lp=setTimeout(()=>{if(S.view!=='pin'){pinTarget='admin';go('pin')}},3000)" onpointerup="clearTimeout(window._lp)" onpointerleave="clearTimeout(window._lp)">
    <div class="tit"><small>VIGILI DEL FUOCO / USAR M SARDEGNA</small><b>USAR-SHORE</b><span><i class="net ${navigator.onLine ? '' : 'off'}"></i>${navigator.onLine ? 'In linea' : 'Senza rete'} · ${SISTEMI[S.sis].nome}${S.admin ? ' · AMMINISTRATORE' : ''}</span></div></div>
    ${nav === 'pin' ? '' : `<nav class="top">${btn('top')}</nav>`}</header>
   <main class="v-${S.view}">${body}</main>
@@ -156,7 +157,7 @@ function configView() {
    <div class="sis">${c.sis.map(id => `<button class="${S.sis === id ? 'on' : ''}" onclick="setSis('${id}')"><b>${SISTEMI[id].nome}</b><small>${SISTEMI[id].sede}</small></button>`).join('')}</div>
    <div class="card misure" style="margin-top:10px">
      <div class="tabm"><button class="${S.vistaImg ? '' : 'on'}" onclick="S.vistaImg=0;configView()">📏 Come misurare</button><button class="${S.vistaImg ? 'on' : ''}" onclick="S.vistaImg=1;configView()">🖼 Immagine dal manuale</button></div>
-     ${S.vistaImg ? `<img class="fig" src="${c.img[S.sis]}" alt=""><div class="src" style="text-align:center">${c.schema ? 'Schema USAR-SHORE (disegno, non dai manuali)' : 'Immagine tratta dai manuali ' + (S.sis === 'paratech' ? 'Paratech' : 'Vetter Airshore')}</div>`
+     ${S.vistaImg ? `<img class="fig" src="${c.img[S.sis]}" alt=""><div class="src" style="text-align:center">${c.schema ? 'Schema USAR-SHORE (disegno, non dai manuali)' : 'Immagine tratta ' + fonteImg(c.img[S.sis])}</div>`
        : `<div class="quotabox">${typeof QUOTE[S.cfg] === 'function' ? QUOTE[S.cfg](S.sis) : (QUOTE[S.cfg] || '')}</div><div class="src" style="text-align:center">Misura con il metro le quote colorate e scrivile qui sotto, nella casella con la stessa lettera. Metri con la virgola (2,50); se scrivi 250 lo leggo come centimetri.</div>`}
      ${(() => { const F = campiDi(S.cfg, S.sis), base = F.filter(f => !f.f), avz = F.filter(f => f.f), lett = F.filter(f => f.L && !f.f), fatte = lett.filter(f => v[f.k] != null && v[f.k] !== '').length;
        return `<div class="prog ${fatte === lett.length ? 'ok' : ''}">${fatte === lett.length ? '✔ Misure complete' : `Misure inserite: ${fatte} di ${lett.length}`}</div>
@@ -246,7 +247,7 @@ function stampa() {
     <tr><td>Tipo di costruzione</td><td>${esc(r.tipo)}</td></tr><tr><td>Danni osservati</td><td>${esc(r.danni.join('; '))}</td></tr><tr><td>Note</td><td>${esc(r.note)}</td></tr></table>
    <h4>${c.nome} · ${SISTEMI[S.sis].nome} (${SISTEMI[S.sis].sede})</h4>
    <div style="display:flex;gap:10px" class="nob"><div style="flex:1"><table>${misure}</table><br><table>${R.righe.map(([a, b]) => `<tr><td>${a}</td><td><b>${esc(b)}</b></td></tr>`).join('')}</table></div>
-    <div style="width:42%;text-align:center"><img class="fig" src="${c.img[S.sis]}"><div style="font-size:7.5pt">${c.schema ? 'Schema USAR-SHORE' : 'Immagine tratta dai manuali ' + (S.sis === 'paratech' ? 'Paratech' : 'Vetter')}</div></div></div>
+    <div style="width:42%;text-align:center"><img class="fig" src="${c.img[S.sis]}"><div style="font-size:7.5pt">${c.schema ? 'Schema USAR-SHORE' : 'Immagine tratta ' + fonteImg(c.img[S.sis])}</div></div></div>
    <h4>Verifiche</h4><table>${R.check.map(x => `<tr><td style="width:8%">${x.l === 'ok' ? '✔' : x.l === 'warn' ? '!' : '✖'}</td><td>${esc(x.t)}</td></tr>`).join('')}</table>
    <h4>Materiale</h4><table><tr><th>Pezzo</th><th>Codice</th><th>Serve</th><th>In inventario</th><th>Preso</th></tr>
     ${Object.entries(R.mat.m).filter(([, q]) => q > 0).map(([id, q]) => `<tr><td>${esc(P[id].nome)}</td><td>${P[id].cod}</td><td>${q}</td><td>${inv(S.sis)[id] || 0}</td><td>☐</td></tr>`).join('')}</table>
@@ -414,6 +415,7 @@ window.addEventListener('online', render); window.addEventListener('offline', re
   }
   const p = new URLSearchParams(location.search);
   if (p.get('sis') && SISTEMI[p.get('sis')]) S.sis = p.get('sis');
+  if (p.get('da') === 'suite' && CFG.pinOperatore) { LS.set('us_op_ok', CFG.pinOperatore); p.delete('da'); history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '')); }
   if (LS.get('us_op_ok', '') !== CFG.pinOperatore || !CFG.pinOperatore) { pinTarget = 'op'; S.view = 'pin'; }
   if (S.view !== 'pin' && p.get('tipo') && CONFIG[p.get('tipo')]) return apri(p.get('tipo'));
   render();

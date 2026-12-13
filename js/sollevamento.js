@@ -93,7 +93,7 @@ function sollevamento() {
     const manc = mat.mancanti(I);
     const matHtml = Object.entries(mat.m).map(([id, q]) => { const ha = I[id] || 0; return `<div class="regola" style="padding:4px 0"><span style="color:${ha >= q ? '#4fd37a' : P[id].verifica ? '#ffb84d' : '#ff7b7f'}">${ha >= q ? '✔' : '✖'}</span> ${q} × ${esc(P[id].nome)} <small>${P[id].cod} · ne hai ${ha}${P[id].verifica ? ' · ' + P[id].verifica : ''}</small></div>`; }).join('');
     const G = x.img[S.sis], gi = Math.min(S['gal_' + k] || 0, Math.max(0, G.length - 1));
-    const gal = G.length ? `<a href="${G[gi][0]}" target="_blank" title="Apri a tutto schermo"><img class="fig" src="${G[gi][0]}" alt=""></a><div class="src" style="text-align:center">${esc(G[gi][1])} · tocca per ingrandire · immagine dai manuali ${S.sis === 'paratech' ? 'Paratech' : 'Vetter'}</div>
+    const gal = G.length ? `<a href="${G[gi][0]}" target="_blank" title="Apri a tutto schermo"><img class="fig" src="${G[gi][0]}" alt=""></a><div class="src" style="text-align:center">${esc(G[gi][1])} · tocca per ingrandire · immagine ${fonteImg(G[gi][0])}</div>
       ${G.length > 1 ? `<div class="thumbs">${G.map((g, i) => `<img src="${g[0]}" class="${i === gi ? 'on' : ''}" onclick="S['gal_${k}']=${i};sollevamento()" alt="">`).join('')}</div>` : ''}`
       : `<div class="card2 src" style="padding:14px;text-align:center">📷 Foto non disponibile. Nel catalogo Vetter il bipode Airshore si chiama «A-frame»: appena arriva una foto di quello di Sassari montato la mettiamo qui. Lo schema delle misure è qui sotto.</div>`;
     return `<div class="card soll"><h3>${x.nome}</h3>${gal}

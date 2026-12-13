@@ -1,5 +1,5 @@
 /* USAR-SHORE · funzionamento senza rete. Ideata e realizzata da Alessio Corvino */
-const CACHE = 'usar-shore-v1.7.0';
+const CACHE = 'usar-shore-v1.8.0';
 const FILES = [
  "./",
  "index.html",

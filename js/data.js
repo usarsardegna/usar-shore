@@ -4,7 +4,7 @@
    tramite "Schede rapide AIRSHORE ART" USAR M Sardegna; USACE US&R Shoring Operations Guide ed. 5.0 (ott. 2021).
    Ideata e realizzata da Alessio Corvino. */
 'use strict';
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 
 /* ---------- SISTEMI ---------- */
 const SISTEMI = {
